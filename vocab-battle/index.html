@@ -89,6 +89,59 @@ label{display:block;font-size:14px;color:var(--mute);margin:8px 0 3px}
 .bar i{position:absolute;top:0;bottom:0;width:6px;background:#ffd23f;left:50%;transition:left .3s}
 @media(max-width:700px){.cols,.res{grid-template-columns:1fr}h1{font-size:34px}.who{font-size:20px}.clock{font-size:28px;min-width:80px}.opts{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== Scrapbook x pastel-planet skin ===== */
+:root{--paper:#fff8ee;--ink:#3b2f4a;--L:#6cc4ff;--Ld:#3d9ad6;--R:#ff9e6b;--Rd:#e07a4a;--ok:#5fd39a;--bad:#ff7a93;--mute:#8a7d9c;--tape:rgba(255,226,122,.75)}
+body{background:var(--paper) radial-gradient(rgba(59,47,74,.12) 1.2px,transparent 1.3px) 0 0/22px 22px;color:var(--ink)}
+h1{color:var(--ink)}.sub{color:var(--mute)}
+#setup .card,.endbox{background:#fff;border:3px solid var(--ink);border-top-width:3px;border-radius:18px;box-shadow:6px 6px 0 rgba(59,47,74,.18);position:relative}
+#setup .card::before,.endbox::before{content:"";position:absolute;top:-12px;left:50%;width:90px;height:24px;background:var(--tape);transform:translateX(-50%) rotate(-3deg);border-radius:3px}
+#setup .card.L{background:#eef8ff;transform:rotate(-.6deg)}#setup .card.R{background:#fff1e8;transform:rotate(.6deg)}
+#setup .card.L::before{background:rgba(108,196,255,.55)}#setup .card.R::before{background:rgba(255,158,107,.55)}
+label{color:var(--mute)}
+input,select,textarea{background:#fff;color:var(--ink);border:2.5px solid var(--ink)}
+.big{background:#ffe27a;color:var(--ink);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.big:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.ghost{background:#fff;color:var(--ink);border:2.5px solid var(--ink);box-shadow:3px 3px 0 rgba(59,47,74,.35)}
+.join{background:#fff;border:2px dashed var(--ink)}.join code{color:var(--Ld)}.st.on{color:#2e9e6a}
+#game{background:var(--paper) radial-gradient(rgba(59,47,74,.1) 1.2px,transparent 1.3px) 0 0/22px 22px}
+.top{padding:8px 14px}
+.who{color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:2px 14px;box-shadow:3px 3px 0 rgba(59,47,74,.2);justify-self:start}
+.who.L{background:#eef8ff;transform:rotate(-1.5deg)}.who.R{background:#fff1e8;transform:rotate(1.5deg);justify-self:end}
+.who small{color:var(--mute)}
+.clock{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:50px;box-shadow:3px 3px 0 rgba(59,47,74,.25)}
+.clock.low{color:#e0455f;animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.08)}}
+.arena{border-block:3px solid var(--ink);background:#f3c6e8}
+.arena.shake{animation:shk .28s}@keyframes shk{20%{transform:translate(var(--sh),-2px)}40%{transform:translate(calc(var(--sh)*-1),2px)}60%{transform:translate(calc(var(--sh)*.5),0)}80%{transform:translate(calc(var(--sh)*-.3),1px)}}
+.halves{gap:12px;padding:12px;background:transparent}
+.half{border:3px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 rgba(59,47,74,.18);position:relative}
+.half::before{content:"";position:absolute;top:-10px;left:24px;width:70px;height:20px;background:var(--tape);transform:rotate(-4deg);border-radius:3px;z-index:1}
+.half.L{background:#dff1ff}.half.R{background:#ffe6d6}.half.R::before{left:auto;right:24px;transform:rotate(4deg)}
+.half.good{background:#d4f7e3}.half.badf{background:#ffd9e0}
+.prompt{background:#fff;color:var(--ink);border:3px dashed rgba(59,47,74,.45);border-radius:16px}
+.prompt small{color:var(--mute)}
+.opt{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink)}
+.opt:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.opt:hover{background:#fffbe6}
+.opt .k{background:var(--ink);color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;padding:0;text-align:center}
+.opt.right{background:var(--ok);color:#fff}.opt.wrong{background:var(--bad);color:#fff}
+.frz{background:rgba(255,248,238,.7);color:var(--ink);border-radius:18px}
+.phone{color:var(--mute)}
+.overlay{background:rgba(59,47,74,.45)}
+.count{color:#fff;-webkit-text-stroke:4px var(--ink);text-shadow:6px 6px 0 rgba(59,47,74,.3)}
+.winner{color:var(--ink)}
+.res .card{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:12px}
+.res .card.L{background:#eef8ff}.res .card.R{background:#fff1e8}
+.pop{color:#ffe27a;-webkit-text-stroke:3px var(--ink);text-shadow:4px 4px 0 rgba(59,47,74,.3);font-family:"Baloo 2",sans-serif}
+.pop.hit{color:#fff;background:var(--ink);-webkit-text-stroke:0;padding:0 12px;border-radius:12px;transform:rotate(-6deg)}
+.super{background:rgba(255,248,238,.55)}
+.super b{color:#fff;-webkit-text-stroke:4px var(--ink);font-style:normal;transform:rotate(-4deg);padding:10px 30px;border-radius:22px;text-shadow:6px 6px 0 rgba(59,47,74,.3)}
+.super.L b{background:#6cc4ff}.super.R b{background:#ff9e6b}
+.super span{color:var(--ink);background:#ffe27a;border:3px solid var(--ink);border-radius:12px;padding:2px 14px;margin-top:14px}
+#player{background:var(--paper)!important}#player .who{justify-self:center}
+#player.L .prompt{background:#dff1ff}#player.R .prompt{background:#ffe6d6}
+.bar{background:#fff;border:2px solid var(--ink)}.bar i{background:var(--ink)}
+.tools .ghost{font-weight:700}
 </style>
 </head>
 <body>
@@ -440,13 +493,14 @@ function broadcast(extra){SIDES.forEach(s=>send(s,Object.assign({t:"st",phase:G.
 
 function popup(s,txt,cls){const a=document.querySelector(".arena"),d=document.createElement("div");d.className="pop "+cls;d.textContent=txt;
   d.style.left=(s==="L"?14+Math.random()*12:58+Math.random()*12)+"%";d.style.top=(cls?18:34)+Math.random()*10+"%";a.append(d);setTimeout(()=>d.remove(),950)}
-function superMove(s){const d=document.createElement("div");d.className="super";d.style.background=s==="L"?"linear-gradient(90deg,rgba(11,111,194,.85),rgba(46,168,255,.2))":"linear-gradient(270deg,rgba(201,90,0,.85),rgba(255,138,31,.2))";
-  const b=document.createElement("b");b.textContent="SUPER MOVE!";const n=document.createElement("span");n.textContent=$("name"+s).value+" · 5 in a row";d.append(b,n);document.body.append(d);
+function superMove(s){const d=document.createElement("div");d.className="super";d.classList.add(s);
+  const b=document.createElement("b");b.textContent=s==="L"?"Carrot Comet!":"Honey Hurricane!";const n=document.createElement("span");n.textContent="SUPER MOVE · "+$("name"+s).value+" · 5 in a row";d.append(b,n);document.body.append(d);
   [196,262,392,523].forEach((f,i)=>setTimeout(()=>beep(f,.3,"square"),i*90));setTimeout(()=>d.remove(),1450)}
 /* ---- animated sword duel ---- */
 const lerp=(a,b,t)=>a+(b-a)*Math.max(0,Math.min(1,t)),ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
-const F={};const FX={q:[],cur:null,sparks:[],fly:null,raf:0};
-function resetFighters(){["L","R"].forEach(s=>F[s]={dx:0,a:-25,b:-70,g:0,sword:true,pose:"idle",hit:0});FX.q=[];FX.cur=null;FX.sparks=[];FX.fly=null}
+const F={};const FX={q:[],cur:null,sparks:[],fly:null,raf:0,trail:[],stop:0};
+function shake(n){const a=document.querySelector(".arena");a.style.setProperty("--sh",n+"px");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake")}
+function resetFighters(){["L","R"].forEach(s=>F[s]={dx:0,a:-25,b:-70,g:0,sword:true,pose:"idle",hit:0});FX.q=[];FX.cur=null;FX.sparks=[];FX.fly=null;FX.trail=[];G.ghost={L:G.hp.L,R:G.hp.R}}
 resetFighters();
 function queueAttack(s,final){if(final)FX.q=[];else if(FX.q.length>=3)return;FX.q.push({s,final});if(!FX.raf)FX.raf=requestAnimationFrame(tick)}
 function clang(){beep(1400,.08,"triangle");setTimeout(()=>beep(2100,.12,"triangle"),30)}
@@ -456,15 +510,19 @@ function tick(now){
   if(!FX.cur&&FX.q.length){FX.cur=Object.assign(FX.q.shift(),{t0:now,fired:false})}
   ["L","R"].forEach(s=>{const f=F[s];if(f.pose==="idle"){f.dx*=.8;f.a=lerp(f.a,-25,.2);f.b=lerp(f.b,-70,.2);f.g=0}});
   const c=FX.cur;
+  if(FX.stop>now){FX.raf=requestAnimationFrame(tick);return}
   if(c){const dur=(c.final?1000:620)/(FX.q.length>1?1.6:1),p=(now-c.t0)/dur,A=F[c.s],D=F[other(c.s)];
     const lunge=p<.38?ease(p/.38):p<.55?1:1-ease((p-.55)/.45);A.dx=reach*lunge;
     A.a=p<.3?lerp(-25,-115,p/.3):p<.46?lerp(-115,8,(p-.3)/.16):lerp(8,-25,(p-.46)/.54);A.b=A.a-40;
     if(D.sword){const g=p<.2?ease(p/.2):p<.7?1:1-ease((p-.7)/.3);D.a=lerp(-25,-50,g);D.b=lerp(-70,-100,g);D.dx=-W*.025*(p>.42&&p<.8?Math.sin((p-.42)/.38*Math.PI):0)}
-    if(!c.fired&&p>=.42){c.fired=true;const dir=c.s==="L"?1:-1;
+    if(p>.28&&p<.5){const tp=tipPos(c.s,W,H,k);FX.trail.push({x:tp.x,y:tp.y,s:c.s})}
+    if(!c.fired&&p>=.42){c.fired=true;const dir=c.s==="L"?1:-1;FX.stop=now+(c.final?220:90);c.t0+=c.final?220:90;shake(c.final?14:6);
       const ta=tipPos(c.s,W,H,k),td=D.sword?tipPos(other(c.s),W,H,k,.55):ta,tx=(ta.x+td.x)/2,ty=(ta.y+td.y)/2;
       for(let i=0;i<14;i++){const an=Math.random()*Math.PI*2,sp=2+Math.random()*5;FX.sparks.push({x:tx,y:ty,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp-1.5,life:1})}
       if(c.final){D.sword=false;D.pose="lose";FX.fly={x:tx,y:ty,vx:dir*(5+W/260),vy:-9,r:0,vr:dir*22,ground:H*.86-4};beep(300,.25,"sawtooth")}else clang()}
     if(p>=1){if(c.final){A.pose="win";A.dx=0}FX.cur=null}}
+  FX.trail=FX.trail.slice(-9);if(!c||FX.cur===null)FX.trail=FX.trail.slice(1);
+  ["L","R"].forEach(s=>{G.ghost[s]=G.ghost[s]>G.hp[s]?Math.max(G.hp[s],G.ghost[s]-G.MAX*.006):G.hp[s]});
   for(const sp of FX.sparks){sp.x+=sp.vx;sp.y+=sp.vy;sp.vy+=.3;sp.life-=.04}FX.sparks=FX.sparks.filter(sp=>sp.life>0);
   if(FX.fly&&FX.fly.y<FX.fly.ground){const f=FX.fly;f.x+=f.vx;f.y+=f.vy;f.vy+=.55;f.r+=f.vr;if(f.y>=f.ground){f.y=f.ground;f.r=f.vx>0?-8:188}}
   drawArena();
@@ -506,10 +564,13 @@ function stick(s,X,gy,k,now){
 }
 function drawFight(sv,W,H){
   const gy=H*.88,bw=W*.38,k=Math.min(1.05,H/300,W/560),PX=W<700?[.27,.73]:[.38,.62],now=performance.now();
-  const bar=(x,s,flip)=>{const p=G.hp[s]/G.MAX,P=G.sides[s]||{energy:0},col=s==="L"?"#2ea8ff":"#ff8a1f";
-    let pips="";for(let i=0;i<5;i++)pips+=`<rect x="${flip?x+bw-(i+1)*22:x+i*22}" y="44" width="18" height="10" rx="3" fill="${i<P.energy?'#ffd23f':'rgba(255,255,255,.25)'}"/>`;
-    return `<rect x="${x}" y="16" width="${bw}" height="22" rx="6" fill="rgba(0,0,0,.45)"/><rect x="${flip?x+bw*(1-p):x}" y="16" width="${bw*p}" height="22" rx="6" fill="${p<.3?'#ff4d6d':col}"/>
-     <text x="${flip?x+bw-8:x+8}" y="33" font-size="15" font-weight="800" fill="#fff" text-anchor="${flip?'end':'start'}">${G.hp[s]} HP</text>${pips}`};
+  const bar=(x,s,flip)=>{const p=G.hp[s]/G.MAX,gp=(G.ghost?G.ghost[s]:G.hp[s])/G.MAX,P=G.sides[s]||{energy:0},col=s==="L"?"#6cc4ff":"#ff9e6b",ink="#3b2f4a",h=24,y=14;
+    const seg=(q,fill)=>`<rect x="${flip?x+bw*(1-q):x}" y="${y}" width="${Math.max(0,bw*q)}" height="${h}" rx="12" fill="${fill}"/>`;
+    let pips="";for(let i=0;i<5;i++){const cx=flip?x+bw-10-i*24:x+10+i*24,on=i<P.energy;pips+=`<path d="M${cx},${y+h+8} l3.2,6.5 7,1 -5.1,5 1.2,7 -6.3,-3.3 -6.3,3.3 1.2,-7 -5.1,-5 7,-1z" fill="${on?'#ffd23f':'#fff'}" stroke="${ink}" stroke-width="2" opacity="${on?1:.55}"/>`}
+    return `<rect x="${x-3}" y="${y-3}" width="${bw+6}" height="${h+6}" rx="15" fill="#fff" stroke="${ink}" stroke-width="3"/>${seg(gp,"#ffffff")}${seg(gp,"rgba(255,90,120,.45)")}${seg(p,p<.3?'#ff7a93':col)}
+     <rect x="${x+8}" y="${y+4}" width="${Math.max(0,bw*p-16)}" height="5" rx="3" fill="#fff" opacity=".45" transform="${flip?`translate(${bw*(1-p)},0)`:''}"/>
+     <text x="${flip?x+bw-12:x+12}" y="${y+18}" font-size="15" font-weight="800" fill="${ink}" text-anchor="${flip?'end':'start'}">${G.hp[s]}</text>${pips}`};
+  const tr=FX.trail.length>1?`<polyline points="${FX.trail.map(t=>t.x.toFixed(1)+","+t.y.toFixed(1)).join(" ")}" fill="none" stroke="#fff" stroke-width="${10*k}" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><polyline points="${FX.trail.map(t=>t.x.toFixed(1)+","+t.y.toFixed(1)).join(" ")}" fill="none" stroke="${FX.trail[0].s==='L'?'#9bd8ff':'#ffc29e'}" stroke-width="${4*k}" stroke-linecap="round" opacity=".9"/>`:"";
   const fl=FX.fly?`<g transform="translate(${FX.fly.x},${FX.fly.y}) rotate(${FX.fly.r})"><path d="M-30,0 L32,0" stroke="#3b2f4a" stroke-width="${10*k}" stroke-linecap="round"/><path d="M-30,0 L32,0" stroke="#fff7e8" stroke-width="${6*k}" stroke-linecap="round"/><path d="M-22,-8 L-22,8" stroke="#e07a4a" stroke-width="${6*k}" stroke-linecap="round"/></g>`:"";
   const sp=FX.sparks.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="${2+2*p.life}" fill="${p.life>.5?'#fff6c2':'#ffb703'}" opacity="${p.life}"/>`).join("");
   const tw=n=>Array.from({length:n},(_,i)=>{const x=(i*137.5)%W,y=(i*71.3)%(H*.62),o=.35+.35*Math.sin(now/600+i);return `<path d="M${x},${y-5} L${x+1.5},${y-1.5} L${x+5},${y} L${x+1.5},${y+1.5} L${x},${y+5} L${x-1.5},${y+1.5} L${x-5},${y} L${x-1.5},${y-1.5}Z" fill="#fff" opacity="${o.toFixed(2)}"/>`}).join("");
@@ -519,8 +580,8 @@ function drawFight(sv,W,H){
    <g transform="translate(${W*.88},${H*.3})"><circle r="${H*.06}" fill="#b6f0c8" stroke="#3b2f4a" stroke-width="3"/><circle cx="${H*.02}" cy="${H*.015}" r="${H*.012}" fill="#8fd9a8"/></g>
    <ellipse cx="${W/2}" cy="${gy+W*1.2}" rx="${W*1.1}" ry="${W*1.2+ (H-gy)*.2}" fill="#c9f2d6" stroke="#3b2f4a" stroke-width="4"/>
    <ellipse cx="${W*.3}" cy="${gy+10}" rx="40" ry="6" fill="#a8e3bd"/><ellipse cx="${W*.72}" cy="${gy+14}" rx="56" ry="7" fill="#a8e3bd"/>
-   ${stick("L",W*PX[0],gy,k,now)}${stick("R",W*PX[1],gy,k,now)}${fl}${sp}
-   ${bar(W*.04,"L",false)}${bar(W*.58,"R",true)}<text x="${W/2}" y="34" font-size="22" font-weight="800" fill="#ffd23f" text-anchor="middle">VS</text>`;
+   ${stick("L",W*PX[0],gy,k,now)}${stick("R",W*PX[1],gy,k,now)}${tr}${fl}${sp}
+   ${bar(W*.04,"L",false)}${bar(W*.58,"R",true)}`;
 }
 function drawArena(){
   const sv=$("arena"),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
