@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vocab Battle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, playful classroom gameshow; two rivals, one rope.
+   IDEA: the Seewo split-screen "group competition" board, rebuilt as a tug of war.
+   PICTURE: a big rope arena across the middle; each half owns its colour and its buttons.
+   COLOUR and TYPE: sky blue team (left) vs tangerine team (right) on deep night-blue; Baloo 2.
+   LAYOUT: score bar, arena, two answer halves; phones get one half full screen. */
+:root{--bg:#14213d;--panel:#1d2d52;--ink:#fff;--L:#2ea8ff;--Ld:#0b6fc2;--R:#ff8a1f;--Rd:#c95a00;--ok:#2ecc71;--bad:#ff4d6d;--mute:#b8c4e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;border-radius:10px;border:2px solid #34467a;background:#0f1a33;color:#fff;padding:8px 10px;width:100%}
+textarea{min-height:190px;font-size:15px;line-height:1.35}
+.hide{display:none!important}
+h1{font-size:44px;line-height:1.05;margin:0 0 4px;font-weight:800}
+.sub{color:var(--mute);margin:0 0 18px}
+/* setup */
+#setup{max-width:1100px;margin:0 auto;padding:28px 16px 40px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--panel);border-radius:18px;padding:16px;border-top:6px solid var(--c,#34467a)}
+.card.L{--c:var(--L)}.card.R{--c:var(--R)}
+.card h2{margin:0 0 8px;font-size:24px}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 140px}
+.big{font-size:22px;font-weight:800;padding:10px 26px;background:#ffd23f;color:#14213d}
+.ghost{background:#2b3d6b;color:#fff;padding:6px 14px}
+.join{display:flex;gap:12px;align-items:center;margin-top:10px;background:#0f1a33;border-radius:12px;padding:10px}
+.join .qr{width:96px;height:96px;background:#fff;border-radius:8px;padding:4px;flex:none}
+.join .qr img,.join .qr canvas{width:100%!important;height:100%!important}
+.join code{font-size:13px;overflow-wrap:anywhere;color:#cfe3ff}
+.st{font-size:14px;font-weight:700}
+.st.on{color:var(--ok)}
+/* game */
+#game{height:100vh;display:grid;grid-template-rows:auto minmax(150px,34vh) 1fr}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 14px;gap:10px}
+.who{font-size:28px;font-weight:800;line-height:1.1}
+.who small{display:block;font-size:15px;color:var(--mute);font-weight:500}
+.who.R{text-align:right}
+.clock{font-size:40px;font-weight:800;background:#0f1a33;border-radius:16px;padding:0 18px;min-width:120px;text-align:center}
+.clock.low{color:var(--bad)}
+.arena{position:relative;background:linear-gradient(#7cc8ff,#bfe6ff 62%,#7bc96f 62%,#5aae4f);overflow:hidden}
+.arena svg{position:absolute;inset:0;width:100%;height:100%}
+.halves{display:grid;grid-template-columns:1fr 1fr}
+.half{padding:14px;display:flex;flex-direction:column;gap:12px;position:relative;transition:background .2s}
+.half.L{background:linear-gradient(var(--Ld),#0d3b6e)}.half.R{background:linear-gradient(var(--Rd),#6e2f00)}
+.half.good{background:#1e8f4f}.half.badf{background:#8f1e33}
+.prompt{background:rgba(0,0,0,.28);border-radius:16px;padding:10px 14px;text-align:center;font-size:clamp(24px,3.4vw,42px);font-weight:800;line-height:1.15;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-wrap:anywhere}
+.prompt small{display:block;font-size:14px;font-weight:500;color:#ffe9b0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1}
+.opt{background:#fff;color:#14213d;font-weight:700;font-size:clamp(17px,2vw,24px);padding:8px;line-height:1.15;box-shadow:0 5px 0 rgba(0,0,0,.3);overflow-wrap:anywhere}
+.opt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.opt .k{display:inline-block;font-size:13px;background:#14213d;color:#fff;border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:middle}
+.opt.right{background:var(--ok);color:#fff}.opt.wrong{background:var(--bad);color:#fff}
+.frz{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;background:rgba(10,20,40,.55);border-radius:0}
+.remote .opts{display:none}
+.remote .phone{display:block}
+.phone{display:none;text-align:center;color:#ffe9b0;font-size:18px}
+.overlay{position:fixed;inset:0;background:rgba(10,18,36,.82);display:flex;align-items:center;justify-content:center;z-index:5;text-align:center;padding:16px}
+.count{font-size:160px;font-weight:800;line-height:1}
+.endbox{background:var(--panel);border-radius:22px;padding:22px;max-width:900px;width:100%;max-height:92vh;overflow:auto}
+.winner{font-size:46px;font-weight:800;line-height:1.05;margin:0 0 10px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left;margin:14px 0}
+.res .card ul{margin:6px 0 0;padding-left:20px}
+.tools{position:fixed;left:50%;transform:translateX(-50%);top:74px;display:flex;gap:8px;z-index:4}
+.pop{position:absolute;font-weight:800;font-size:clamp(28px,5vw,56px);color:#fff;-webkit-text-stroke:2px #14213d;pointer-events:none;animation:pop .9s ease-out forwards;z-index:3}
+.pop.hit{color:#ffd23f;font-size:clamp(20px,3vw,34px)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}20%{transform:scale(1.15);opacity:1}100%{transform:translateY(-40px);opacity:0}}
+.super{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;animation:sup 1.4s ease-out forwards}
+.super b{font-size:clamp(48px,9vw,120px);font-style:italic;line-height:1;-webkit-text-stroke:3px #14213d;color:#fff;transform:skewX(-10deg)}
+.super span{font-size:28px;font-weight:800}
+@keyframes sup{0%{opacity:0;transform:scale(1.4)}15%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.pop,.super{animation-duration:.01s}}
+/* player phone */
+#player{min-height:100vh;display:flex;flex-direction:column;padding:14px;gap:12px}
+#player.L{background:linear-gradient(var(--Ld),#0d3b6e)}#player.R{background:linear-gradient(var(--Rd),#6e2f00)}
+#player .opts{grid-template-columns:1fr;flex:1}
+#player .opt{font-size:24px;min-height:64px}
+.bar{height:16px;background:rgba(0,0,0,.3);border-radius:9px;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;width:6px;background:#ffd23f;left:50%;transition:left .3s}
+@media(max-width:700px){.cols,.res{grid-template-columns:1fr}h1{font-size:34px}.who{font-size:20px}.clock{font-size:28px;min-width:80px}.opts{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= SETUP (teacher board) ================= -->
+<section id="setup">
+  <h1>Vocab Battle</h1>
+  <p class="sub">Two players, two word lists, one rope. Each right answer pulls the rope to your side. A wrong answer freezes you for a moment.</p>
+
+  <div class="cols">
+    <div class="card L">
+      <h2>Left team</h2>
+      <label for="nameL">Name</label><input id="nameL" value="Player 1">
+      <label for="preL">Word list</label><select id="preL"></select>
+      <label for="wordsL">Words (one per line: english = nghĩa tiếng Việt)</label><textarea id="wordsL" spellcheck="false"></textarea>
+      <div class="join hide" id="joinL"><div class="qr" id="qrL"></div><div><div class="st" id="stL">Waiting for phone…</div><code id="urlL"></code><br><button class="ghost" data-copy="L">Copy link</button></div></div>
+    </div>
+    <div class="card R">
+      <h2>Right team</h2>
+      <label for="nameR">Name</label><input id="nameR" value="Player 2">
+      <label for="preR">Word list</label><select id="preR"></select>
+      <label for="wordsR">Words (one per line: english = nghĩa tiếng Việt)</label><textarea id="wordsR" spellcheck="false"></textarea>
+      <div class="join hide" id="joinR"><div class="qr" id="qrR"></div><div><div class="st" id="stR">Waiting for phone…</div><code id="urlR"></code><br><button class="ghost" data-copy="R">Copy link</button></div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="row">
+      <div><label for="mode">How do they play?</label>
+        <select id="mode"><option value="local">Same screen (touch or keys)</option><option value="online">Online: each on own phone</option></select></div>
+      <div><label for="dur">Round length</label>
+        <select id="dur"><option value="120">2 minutes</option><option value="180" selected>3 minutes</option><option value="240">4 minutes</option><option value="300">5 minutes</option></select></div>
+      <div><label for="dir">Questions</label>
+        <select id="dir"><option value="mix">Mixed</option><option value="vi2en">Vietnamese → English</option><option value="en2vi">English → Vietnamese</option></select></div>
+      <div><label for="style">Battle style</label>
+        <select id="style"><option value="fight">Fighter duel (HP, combos, super move)</option><option value="rope">Tug of war</option></select></div>
+      <div><label for="head">Head start</label>
+        <select id="head"><option value="0">None</option><option value="-1">Left +1</option><option value="-2">Left +2</option><option value="1">Right +1</option><option value="2">Right +2</option></select></div>
+    </div>
+    <p class="sub" id="msg" style="margin:12px 0 0"></p>
+    <div class="row" style="margin-top:10px"><button class="big" id="go" style="flex:0 1 auto">Start battle</button></div>
+  </div>
+</section>
+
+<!-- ================= GAME BOARD ================= -->
+<section id="game" class="hide">
+  <div class="top">
+    <div class="who L"><span id="gnL"></span><small id="gsL"></small></div>
+    <div class="clock" id="clock">90</div>
+    <div class="who R"><span id="gnR"></span><small id="gsR"></small></div>
+  </div>
+  <div class="arena"><svg id="arena" aria-label="Tug of war rope"></svg></div>
+  <div class="halves">
+    <div class="half L" id="hL"><div class="prompt" id="pL"></div><div class="opts" id="oL"></div><div class="phone">Answer on your phone</div><div class="frz hide" id="fL">Frozen!</div></div>
+    <div class="half R" id="hR"><div class="prompt" id="pR"></div><div class="opts" id="oR"></div><div class="phone">Answer on your phone</div><div class="frz hide" id="fR">Frozen!</div></div>
+  </div>
+</section>
+<div class="tools hide" id="tools"><button class="ghost" id="stop">End round</button></div>
+
+<div class="overlay hide" id="ov"></div>
+
+<!-- ================= PLAYER PHONE ================= -->
+<section id="player" class="hide">
+  <div class="who" id="pname">Vocab Battle</div>
+  <div class="bar"><i id="pbar"></i></div>
+  <div class="prompt" id="pp">Connecting…</div>
+  <div class="opts" id="po"></div>
+  <div class="st" id="pst" style="text-align:center"></div>
+</section>
+
+<script>
+{
+const PRESETS={
+ gs7u5:{label:"Global Success 7 – Unit 5: Food and drink (Quizlet)",words:`beef = thịt bò
+butter = bơ
+dish = món ăn
+eel = con lươn
+flour = bột
+fried = được chiên, rán
+green tea = chè xanh, trà xanh
+ingredient = thành phần, nguyên liệu
+juice = nước ép
+lemonade = nước chanh
+mineral water = nước khoáng
+noodles = mì, mì sợi, phở
+omelette = trứng tráng
+onion = củ hành
+pancake = bánh kếp
+pepper = hạt tiêu
+pie = bánh nướng, bánh hấp
+pork = thịt lợn
+recipe = công thức làm món ăn
+roast = được quay, nướng
+salt = muối
+sauce = nước chấm, nước xốt
+shrimp = con tôm
+soup = xúp, canh, cháo
+spring roll = nem rán
+tablespoon = thìa canh (muỗng xúp)
+teaspoon = thìa cà phê (thìa nhỏ)`},
+ gs9u5:{label:"Global Success 9 – Unit 5: Our experiences (Quizlet)",words:`amazing = đáng ngạc nhiên, tuyệt vời
+army-like = như trong quân đội
+brilliant = rất ấn tượng, rất thông minh
+campus = khuôn viên trường
+confidence = sự tự tin
+coral reef = rặng san hô
+eco-tour = du lịch sinh thái
+embarrassing = làm bối rối, ngượng ngùng
+exhilarating = đầy phấn khích
+experience = sự trải nghiệm
+explore = khám phá
+fauna = hệ động vật (của một khu vực)
+flora = hệ thực vật (của một khu vực)
+lack = thiếu
+learn by rote = học vẹt
+memorable = đáng nhớ
+performance = buổi biểu diễn
+seabed = đáy biển
+snorkelling = lặn với ống thở
+theme = chủ đề, đề tài
+thrilling = rất phấn khích và vui
+touching = cảm động
+tribal dance = điệu múa bộ tộc
+unpleasant = không dễ chịu`},
+ gs7u6:{label:"Global Success 7 – Unit 6: A visit to a school (draft)",words:`gifted = có năng khiếu
+facilities = cơ sở vật chất
+entrance exam = kỳ thi tuyển sinh / đầu vào
+midterm test = bài kiểm tra giữa kỳ
+outdoor activities = hoạt động ngoài trời
+school garden = vườn trường
+well-known = nổi tiếng
+historic = có tính lịch sử
+temple = đền, miếu
+pavilion = gian nhà, đình
+campus = khuôn viên trường
+laboratory = phòng thí nghiệm
+library = thư viện
+computer room = phòng máy tính
+playground = sân chơi
+canteen = căng tin
+equipment = thiết bị
+project = dự án
+found = thành lập
+royal = thuộc hoàng gia`},
+ gs9u6:{label:"Global Success 9 – Unit 6: Vietnamese lifestyle (draft)",words:`tram = xe điện (tàu điện)
+extended family = gia đình nhiều thế hệ
+nuclear family = gia đình hạt nhân
+generation gap = khoảng cách thế hệ
+street vendor = người bán hàng rong
+obedient = vâng lời
+strict = nghiêm khắc
+tolerant = khoan dung
+respectful = tôn trọng, lễ phép
+thatched house = nhà mái tranh
+household chores = việc nhà
+lifestyle = lối sống
+communal house = đình làng
+rural = thuộc nông thôn
+urban = thuộc thành thị
+eat out = ăn ở ngoài
+act out = đóng vai, diễn
+dye = nhuộm
+be fond of = thích
+change dramatically = thay đổi đáng kể`},
+ custom:{label:"My own list (type or paste below)",words:""}
+};
+const $=id=>document.getElementById(id);
+const SIDES=["L","R"];
+const KEYS={L:["1","2","3","4"],R:["7","8","9","0"]};
+const params=new URLSearchParams(window.VB_Q||location.search);
+const parse=t=>t.split(/\n/).map(l=>l.split(/\s*[=\t]\s*|\s+-\s+/)).filter(p=>p.length>=2&&p[0].trim()&&p[1].trim()).map(p=>({en:p[0].trim(),vi:p.slice(1).join(" = ").trim()}));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k,d){try{const v=localStorage.getItem("vb_"+k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem("vb_"+k,v)}catch(e){}}};
+
+/* ---------- sound ---------- */
+let ac=null;
+function beep(f,d,type){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const sfx={ok:()=>{beep(660,.12);setTimeout(()=>beep(880,.15),90)},bad:()=>beep(160,.35,"sawtooth"),tick:()=>beep(520,.1),go:()=>beep(990,.3),win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.25),i*140))};
+
+/* ---------- PLAYER (phone) ---------- */
+if(params.get("join")){
+  const side=params.get("side")==="R"?"R":"L";
+  $("setup").classList.add("hide");$("player").classList.remove("hide");$("player").classList.add(side);
+  let conn=null,curId=null;
+  const status=t=>$("pst").textContent=t;
+  function connect(){
+    if(!window.Peer){status("Could not load the game connection. Check the internet and reload.");return}
+    const peer=new Peer();
+    peer.on("open",()=>{conn=peer.connect("vocabbattle-"+params.get("join"),{reliable:true});
+      conn.on("open",()=>{status("Connected. Wait for the teacher to start.");conn.send({t:"hello",side})});
+      conn.on("data",onMsg);conn.on("close",()=>status("Disconnected. Reload to rejoin."))});
+    peer.on("error",e=>status("Connection problem ("+e.type+"). Reload to try again."));
+  }
+  function onMsg(m){
+    if(m.t==="name"){$("pname").textContent=m.name}
+    if(m.t==="st"){$("pbar").style.left=(50+m.rope/m.N*50)+"%";
+      if(m.phase==="count")$("pp").textContent=m.n;
+      if(m.phase==="end"){$("pp").textContent=m.win;$("po").innerHTML="";status("Your score: "+m.right+" right, "+m.wrong+" wrong")}}
+    if(m.t==="q"){curId=m.id;$("pp").innerHTML="";const s=document.createElement("small");s.textContent=m.hint;$("pp").append(document.createTextNode(m.prompt),s);
+      $("po").innerHTML="";m.opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.textContent=o;b.onclick=()=>{if(conn&&curId===m.id)conn.send({t:"a",id:m.id,i})};$("po").append(b)});status("")}
+    if(m.t==="r"){const bs=$("po").children;if(bs[m.pick])bs[m.pick].classList.add(m.ok?"right":"wrong");if(!m.ok&&bs[m.ans])bs[m.ans].classList.add("right");
+      if(navigator.vibrate&&!m.ok)navigator.vibrate(200);status(m.ok?"Nice!":"Frozen…")}
+  }
+  const wait=setInterval(()=>{if(window.Peer){clearInterval(wait);connect()}},150);
+  setTimeout(()=>{if(!window.Peer){clearInterval(wait);status("Could not load the game connection. Check the internet and reload.")}},8000);
+}else{
+
+/* ---------- SETUP ---------- */
+SIDES.forEach(s=>{
+  const sel=$("pre"+s);
+  Object.entries(PRESETS).forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v.label;sel.append(o)});
+  sel.value=store.get("pre"+s,s==="L"?"gs7u5":"gs9u5");
+  $("words"+s).value=store.get("words"+s,PRESETS[sel.value].words);
+  $("name"+s).value=store.get("name"+s,$("name"+s).value);
+  sel.onchange=()=>{if(sel.value!=="custom")$("words"+s).value=PRESETS[sel.value].words;else $("words"+s).value="";store.set("pre"+s,sel.value);store.set("words"+s,$("words"+s).value)};
+  $("words"+s).oninput=()=>store.set("words"+s,$("words"+s).value);
+  $("name"+s).oninput=()=>{store.set("name"+s,$("name"+s).value);sendName(s)};
+});
+["mode","dur","dir","head","style"].forEach(k=>{const sv=store.get(k,$(k).value);if([...$(k).options].some(o=>o.value===sv))$(k).value=sv;$(k).onchange=()=>{store.set(k,$(k).value);if(k==="mode")setupOnline()}});
+
+/* ---------- ONLINE HOST ---------- */
+let peer=null,room=null;const conns={L:null,R:null};
+function baseUrl(){return location.href.split("#")[0].split("?")[0]}
+function setupOnline(){
+  const on=$("mode").value==="online";
+  SIDES.forEach(s=>$("join"+s).classList.toggle("hide",!on));
+  if(!on||peer)return;
+  if(location.protocol==="file:"){$("msg").textContent="Phones can only join when this page is opened from a web address, not from a file on the computer."}
+  if(!window.Peer){$("msg").textContent="Loading the connection library…";setTimeout(setupOnline,500);return}
+  room=store.get("room","")||String(1000+Math.random()*9000|0);store.set("room",room);
+  peer=new Peer("vocabbattle-"+room);
+  peer.on("open",()=>{$("msg").textContent="Room "+room+" is open. Each student scans their own code or opens their link.";
+    SIDES.forEach(s=>{const u=baseUrl()+"?join="+room+"&side="+s;$("url"+s).textContent=u;$("qr"+s).innerHTML="";if(window.QRCode)new QRCode($("qr"+s),{text:u,width:200,height:200,correctLevel:QRCode.CorrectLevel.L})})});
+  peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();peer=null;store.set("room","");setupOnline()}else $("msg").textContent="Connection problem: "+e.type});
+  peer.on("connection",c=>{c.on("data",m=>{
+    if(m.t==="hello"&&(m.side==="L"||m.side==="R")){if(conns[m.side]&&conns[m.side]!==c)try{conns[m.side].close()}catch(e){}conns[m.side]=c;$("st"+m.side).textContent="Phone connected ✓";$("st"+m.side).classList.add("on");sendName(m.side);if(G.running)pushQ(m.side)}
+    if(m.t==="a"){const s=SIDES.find(x=>conns[x]===c);if(s&&G.sides[s].q&&G.sides[s].q.id===m.id)answer(s,+m.i)}});
+    c.on("close",()=>SIDES.forEach(s=>{if(conns[s]===c){conns[s]=null;$("st"+s).textContent="Phone disconnected";$("st"+s).classList.remove("on")}}))});
+}
+const send=(s,m)=>{const c=conns[s];if(c&&c.open)try{c.send(m)}catch(e){}};
+function sendName(s){send(s,{t:"name",name:$("name"+s).value})}
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($("url"+b.dataset.copy).textContent).then(()=>{b.textContent="Copied"},()=>{})});
+setupOnline();
+
+/* ---------- GAME ---------- */
+const G={running:false,sides:{},rope:0,N:7,end:0,timer:null,qid:0,style:"fight",hp:{L:2000,R:2000},MAX:2000};
+const other=s=>s==="L"?"R":"L";
+function lead(){return G.style==="fight"?Math.round((G.hp.R-G.hp.L)/G.MAX*G.N):G.rope}
+function newQ(s){
+  const P=G.sides[s],L=P.list;let w;do{w=L[Math.random()*L.length|0]}while(L.length>1&&P.q&&w===P.q.w);
+  const d=G.dir==="mix"?(Math.random()<.5?"vi2en":"en2vi"):G.dir;
+  const key=d==="vi2en"?"en":"vi";
+  const opts=shuffle([w,...shuffle(L.filter(x=>x!==w&&x[key]!==w[key])).slice(0,3)]);
+  P.q={id:++G.qid,w,d,prompt:d==="vi2en"?w.vi:w.en,hint:d==="vi2en"?"Tiếng Anh là gì?":"Nghĩa là gì?",opts:opts.map(o=>o[key]),ans:opts.indexOf(w)};
+  P.lock=false;renderSide(s);pushQ(s);
+}
+function pushQ(s){const q=G.sides[s].q;if(q)send(s,{t:"q",id:q.id,prompt:q.prompt,hint:q.hint,opts:q.opts})}
+function renderSide(s){
+  const q=G.sides[s].q,p=$("p"+s),o=$("o"+s);
+  p.innerHTML="";const sm=document.createElement("small");sm.textContent=q.hint;p.append(document.createTextNode(q.prompt),sm);
+  o.innerHTML="";q.opts.forEach((t,i)=>{const b=document.createElement("button");b.className="opt";const k=document.createElement("span");k.className="k";k.textContent=KEYS[s][i];b.append(k,document.createTextNode(t));b.onpointerdown=e=>{e.preventDefault();answer(s,i)};o.append(b)});
+}
+function answer(s,i){
+  const P=G.sides[s];if(!G.running||P.lock||!P.q)return;
+  const q=P.q,ok=i===q.ans,bs=$("o"+s).children;P.lock=true;
+  if(bs[i])bs[i].classList.add(ok?"right":"wrong");if(!ok&&bs[q.ans])bs[q.ans].classList.add("right");
+  send(s,{t:"r",ok,pick:i,ans:q.ans});
+  const h=$("h"+s);h.classList.add(ok?"good":"badf");
+  if(ok){P.right++;P.streak++;sfx.ok();
+    if(G.style==="fight"){const t=other(s);let dmg=60+20*Math.min(P.streak-1,3);P.energy++;
+      if(P.energy>=5){P.energy=0;dmg+=150;superMove(s)}
+      G.hp[t]=Math.max(0,G.hp[t]-dmg);queueAttack(s,G.hp[t]<=0);popup(t,"-"+dmg,"");if(P.streak>=2)popup(s,P.streak+" HIT","hit")}
+    else{G.rope+=s==="L"?-1:1;if(P.streak%3===0)G.rope+=s==="L"?-1:1}}
+  else{P.wrong++;P.streak=0;P.energy=Math.max(0,P.energy-1);P.missed.set(q.w.en,q.w);sfx.bad();$("f"+s).classList.remove("hide")}
+  G.rope=Math.max(-G.N,Math.min(G.N,G.rope));drawArena();score();broadcast();
+  if(Math.abs(G.rope)>=G.N||G.hp.L<=0||G.hp.R<=0){G.ko=true;if(G.style==="fight")finish();else setTimeout(finish,400)}
+  setTimeout(()=>{h.classList.remove("good","badf");$("f"+s).classList.add("hide");if(G.running)newQ(s)},ok?350:1400);
+}
+function score(){SIDES.forEach(s=>{const P=G.sides[s];$("gs"+s).textContent=P.right+" right · "+P.wrong+" wrong"+(P.streak>=3?" · streak "+P.streak:"")})}
+function broadcast(extra){SIDES.forEach(s=>send(s,Object.assign({t:"st",phase:G.running?"play":"end",rope:lead(),N:G.N},extra||{})))}
+
+function popup(s,txt,cls){const a=document.querySelector(".arena"),d=document.createElement("div");d.className="pop "+cls;d.textContent=txt;
+  d.style.left=(s==="L"?14+Math.random()*12:58+Math.random()*12)+"%";d.style.top=(cls?18:34)+Math.random()*10+"%";a.append(d);setTimeout(()=>d.remove(),950)}
+function superMove(s){const d=document.createElement("div");d.className="super";d.style.background=s==="L"?"linear-gradient(90deg,rgba(11,111,194,.85),rgba(46,168,255,.2))":"linear-gradient(270deg,rgba(201,90,0,.85),rgba(255,138,31,.2))";
+  const b=document.createElement("b");b.textContent="SUPER MOVE!";const n=document.createElement("span");n.textContent=$("name"+s).value+" · 5 in a row";d.append(b,n);document.body.append(d);
+  [196,262,392,523].forEach((f,i)=>setTimeout(()=>beep(f,.3,"square"),i*90));setTimeout(()=>d.remove(),1450)}
+/* ---- animated sword duel ---- */
+const lerp=(a,b,t)=>a+(b-a)*Math.max(0,Math.min(1,t)),ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
+const F={};const FX={q:[],cur:null,sparks:[],fly:null,raf:0};
+function resetFighters(){["L","R"].forEach(s=>F[s]={dx:0,a:-25,b:-70,g:0,sword:true,pose:"idle",hit:0});FX.q=[];FX.cur=null;FX.sparks=[];FX.fly=null}
+resetFighters();
+function queueAttack(s,final){if(final)FX.q=[];else if(FX.q.length>=3)return;FX.q.push({s,final});if(!FX.raf)FX.raf=requestAnimationFrame(tick)}
+function clang(){beep(1400,.08,"triangle");setTimeout(()=>beep(2100,.12,"triangle"),30)}
+function tick(now){
+  FX.raf=0;const sv=$("arena");if(G.style!=="fight"||$("game").classList.contains("hide"))return;
+  const W=sv.clientWidth,H=sv.clientHeight,k=Math.min(1.25,H/260),reach=W*.115;
+  if(!FX.cur&&FX.q.length){FX.cur=Object.assign(FX.q.shift(),{t0:now,fired:false})}
+  ["L","R"].forEach(s=>{const f=F[s];if(f.pose==="idle"){f.dx*=.8;f.a=lerp(f.a,-25,.2);f.b=lerp(f.b,-70,.2);f.g=0}});
+  const c=FX.cur;
+  if(c){const dur=(c.final?1000:620)/(FX.q.length>1?1.6:1),p=(now-c.t0)/dur,A=F[c.s],D=F[other(c.s)];
+    const lunge=p<.38?ease(p/.38):p<.55?1:1-ease((p-.55)/.45);A.dx=reach*lunge;
+    A.a=p<.3?lerp(-25,-115,p/.3):p<.46?lerp(-115,8,(p-.3)/.16):lerp(8,-25,(p-.46)/.54);A.b=A.a-40;
+    if(D.sword){const g=p<.2?ease(p/.2):p<.7?1:1-ease((p-.7)/.3);D.a=lerp(-25,-50,g);D.b=lerp(-70,-100,g);D.dx=-W*.025*(p>.42&&p<.8?Math.sin((p-.42)/.38*Math.PI):0)}
+    if(!c.fired&&p>=.42){c.fired=true;const dir=c.s==="L"?1:-1;
+      const ta=tipPos(c.s,W,H,k),td=D.sword?tipPos(other(c.s),W,H,k,.55):ta,tx=(ta.x+td.x)/2,ty=(ta.y+td.y)/2;
+      for(let i=0;i<14;i++){const an=Math.random()*Math.PI*2,sp=2+Math.random()*5;FX.sparks.push({x:tx,y:ty,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp-1.5,life:1})}
+      if(c.final){D.sword=false;D.pose="lose";FX.fly={x:tx,y:ty,vx:dir*(5+W/260),vy:-9,r:0,vr:dir*22,ground:H*.86-4};beep(300,.25,"sawtooth")}else clang()}
+    if(p>=1){if(c.final){A.pose="win";A.dx=0}FX.cur=null}}
+  for(const sp of FX.sparks){sp.x+=sp.vx;sp.y+=sp.vy;sp.vy+=.3;sp.life-=.04}FX.sparks=FX.sparks.filter(sp=>sp.life>0);
+  if(FX.fly&&FX.fly.y<FX.fly.ground){const f=FX.fly;f.x+=f.vx;f.y+=f.vy;f.vy+=.55;f.r+=f.vr;if(f.y>=f.ground){f.y=f.ground;f.r=f.vx>0?-8:188}}
+  drawArena();
+  if(FX.cur||FX.q.length||FX.sparks.length||(FX.fly&&FX.fly.y<FX.fly.ground)||G.running)FX.raf=requestAnimationFrame(tick);
+}
+function tipPos(s,W,H,k,frac){const f=F[s],dir=s==="L"?1:-1,X=(s==="L"?W*.38:W*.62)+dir*f.dx,gy=H*.86,l=Math.min(1,Math.abs(f.dx)/(k*70)),lean=l*10,r=d=>d*Math.PI/180;
+  const hx=lean+38*Math.cos(r(f.a)),hy=-108+38*Math.sin(r(f.a)),L=62*(frac||1);return{x:X+dir*k*(hx+L*Math.cos(r(f.b))),y:gy+k*(hy+L*Math.sin(r(f.b)))}}
+function stick(s,X,gy,k,now){
+  const f=F[s],dir=s==="L"?1:-1,col=s==="L"?"#2ea8ff":"#ff8a1f",ink="#f4f1ff",lose=f.pose==="lose",win=f.pose==="win";
+  const bob=(lose||win)?0:Math.sin(now/260+(s==="L"?0:1.7))*2,l=Math.min(1,Math.abs(f.dx)/(k*70));
+  const hipY=lose?-38:-58+bob,shY=lose?-80:-108+bob,headY=lose?-98:-128+bob,lean=lose?14:l*10;
+  const ff=lose?26:18+26*l,bf=lose?-22:-18-8*l;
+  let a=f.a,b=f.b;if(win){a=-80;b=-95}if(lose){a=55}
+  const r=d=>d*Math.PI/180,hx=lean+38*Math.cos(r(a)),hy=shY+38*Math.sin(r(a)),ex=lean+20*Math.cos(r(a)),ey=shY+20*Math.sin(r(a))-6;
+  const tx=hx+62*Math.cos(r(b)),ty=hy+62*Math.sin(r(b));
+  const knee=lose?`M0,${hipY} L${ff},${hipY+8} L${ff},0 M0,${hipY} L${bf},0`:`M0,${hipY} L${ff*.6},${hipY/2} L${ff},0 M0,${hipY} L${bf*.6},${hipY/2} L${bf},0`;
+  return `<g transform="translate(${X+dir*f.dx},${gy}) scale(${dir*k},${k})">
+   <ellipse cx="0" cy="3" rx="34" ry="6" fill="rgba(0,0,0,.35)"/>
+   <path d="${knee}" stroke="${ink}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M0,${hipY} L${lean},${shY}" stroke="${col}" stroke-width="9" stroke-linecap="round"/>
+   <path d="M${lean},${shY+4} L${lean-18},${shY+26} L${lean-30},${shY+18}" stroke="${ink}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <circle cx="${lean+2}" cy="${headY}" r="15" fill="${ink}"/><path d="M${lean-14},${headY-4} L${lean+16},${headY-4}" stroke="${col}" stroke-width="5" stroke-linecap="round"/>
+   ${f.sword?`<path d="M${hx},${hy} L${tx},${ty}" stroke="#dfe9ff" stroke-width="5" stroke-linecap="round"/><path d="M${hx-6*Math.sin(r(b))},${hy+6*Math.cos(r(b))} L${hx+6*Math.sin(r(b))},${hy-6*Math.cos(r(b))}" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/>`:""}
+   <path d="M${lean},${shY+2} L${ex},${ey} L${hx},${hy}" stroke="${ink}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>`;
+}
+function drawFight(sv,W,H){
+  const gy=H*.86,bw=W*.38,k=Math.min(1.25,H/260),now=performance.now();
+  const bar=(x,s,flip)=>{const p=G.hp[s]/G.MAX,P=G.sides[s]||{energy:0},col=s==="L"?"#2ea8ff":"#ff8a1f";
+    let pips="";for(let i=0;i<5;i++)pips+=`<rect x="${flip?x+bw-(i+1)*22:x+i*22}" y="44" width="18" height="10" rx="3" fill="${i<P.energy?'#ffd23f':'rgba(255,255,255,.25)'}"/>`;
+    return `<rect x="${x}" y="16" width="${bw}" height="22" rx="6" fill="rgba(0,0,0,.45)"/><rect x="${flip?x+bw*(1-p):x}" y="16" width="${bw*p}" height="22" rx="6" fill="${p<.3?'#ff4d6d':col}"/>
+     <text x="${flip?x+bw-8:x+8}" y="33" font-size="15" font-weight="800" fill="#fff" text-anchor="${flip?'end':'start'}">${G.hp[s]} HP</text>${pips}`};
+  const fl=FX.fly?`<g transform="translate(${FX.fly.x},${FX.fly.y}) rotate(${FX.fly.r})"><path d="M-30,0 L32,0" stroke="#dfe9ff" stroke-width="${5*k}" stroke-linecap="round"/><path d="M-22,-7 L-22,7" stroke="#ffd23f" stroke-width="${5*k}" stroke-linecap="round"/></g>`:"";
+  const sp=FX.sparks.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="${2+2*p.life}" fill="${p.life>.5?'#fff6c2':'#ffb703'}" opacity="${p.life}"/>`).join("");
+  sv.innerHTML=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1035"/><stop offset=".7" stop-color="#3a1446"/><stop offset="1" stop-color="#5b1a3a"/></linearGradient></defs>
+   <rect width="${W}" height="${H}" fill="url(#sky)"/><rect y="${H*.38}" width="${W}" height="${H*.22}" fill="#e63946" opacity=".85" transform="skewY(-3)"/>
+   <text x="${W/2}" y="${H*.56}" font-size="${Math.min(90,W/9)}" font-weight="800" font-style="italic" fill="rgba(255,255,255,.18)" text-anchor="middle">WORD CLASH</text>
+   <rect y="${gy}" width="${W}" height="${H-gy}" fill="#14091f"/>
+   ${stick("L",W*.38,gy,k,now)}${stick("R",W*.62,gy,k,now)}${fl}${sp}
+   ${bar(W*.04,"L",false)}${bar(W*.58,"R",true)}<text x="${W/2}" y="34" font-size="22" font-weight="800" fill="#ffd23f" text-anchor="middle">VS</text>`;
+}
+function drawArena(){
+  const sv=$("arena"),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
+  if(G.style==="fight"){sv.setAttribute("viewBox",`0 0 ${W} ${H}`);drawFight(sv,W,H);return}
+  const cx=W/2+(G.rope/G.N)*(W*0.36),gy=H*.62,ry=gy-14;
+  const man=(x,c,flip)=>`<g transform="translate(${x},${gy}) scale(${flip?-1:1},1)"><ellipse cx="0" cy="4" rx="26" ry="6" fill="rgba(0,0,0,.18)"/><rect x="-14" y="-58" width="28" height="44" rx="12" fill="${c}"/><circle cx="0" cy="-72" r="16" fill="#ffd9b3"/><circle cx="5" cy="-75" r="2.5" fill="#14213d"/><path d="M-10,-14 L-20,2 M8,-14 L16,2" stroke="#14213d" stroke-width="7" stroke-linecap="round"/><path d="M6,-46 L30,-30" stroke="#ffd9b3" stroke-width="8" stroke-linecap="round"/></g>`;
+  const lx=cx-W*.3,rx=cx+W*.3;
+  sv.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  sv.innerHTML=`<line x1="${W/2}" y1="${gy-60}" x2="${W/2}" y2="${gy+40}" stroke="#fff" stroke-width="4" stroke-dasharray="8 8"/>
+  <rect x="${W*.14-4}" y="${gy-30}" width="8" height="70" fill="${G.rope<=-G.N?'#ffd23f':'rgba(255,255,255,.6)'}"/><rect x="${W*.86-4}" y="${gy-30}" width="8" height="70" fill="${G.rope>=G.N?'#ffd23f':'rgba(255,255,255,.6)'}"/>
+  <path d="M${lx},${ry} Q${cx},${ry+10} ${rx},${ry}" stroke="#8a5a2b" stroke-width="7" fill="none"/>
+  <path d="M${cx-8},${ry+4} l8,-26 l8,26 z" fill="#ff4d6d" stroke="#fff" stroke-width="2"/>
+  ${man(lx-10,"#2ea8ff",false)}${man(lx-56,"#0b6fc2",false)}${man(rx+10,"#ff8a1f",true)}${man(rx+56,"#c95a00",true)}`;
+}
+const ro=new ResizeObserver(drawArena);ro.observe($("arena"));
+
+$("go").onclick=()=>{
+  const lists={};let bad="";
+  SIDES.forEach(s=>{lists[s]=parse($("words"+s).value);if(lists[s].length<4)bad=($("name"+s).value||s)+" needs at least 4 words."});
+  if(bad){$("msg").textContent=bad;return}
+  G.dir=$("dir").value;G.dur=+$("dur").value;G.style=$("style").value;const hd=+$("head").value;G.rope=G.style==="fight"?0:hd;G.hp={L:G.MAX-(hd>0?hd*150:0),R:G.MAX-(hd<0?-hd*150:0)};G.ko=false;G.over=false;resetFighters();
+  SIDES.forEach(s=>{G.sides[s]={list:lists[s],right:0,wrong:0,streak:0,missed:new Map(),q:null,lock:true,energy:0};$("gn"+s).textContent=$("name"+s).value;$("h"+s).classList.toggle("remote",$("mode").value==="online")});
+  $("setup").classList.add("hide");$("game").classList.remove("hide");$("tools").classList.remove("hide");
+  score();drawArena();countdown();
+};
+function countdown(){
+  let n=3;const ov=$("ov");ov.classList.remove("hide");
+  const step=()=>{if(n>0){ov.innerHTML=`<div class="count">${n}</div>`;broadcast({phase:"count",n});sfx.tick();n--;setTimeout(step,800)}else{ov.classList.add("hide");start()}};step();
+}
+function start(){
+  G.running=true;if(G.style==="fight"&&!FX.raf)FX.raf=requestAnimationFrame(tick);G.end=Date.now()+G.dur*1000;sfx.go();SIDES.forEach(newQ);broadcast();
+  G.timer=setInterval(()=>{const left=Math.max(0,Math.ceil((G.end-Date.now())/1000));$("clock").textContent=left;$("clock").classList.toggle("low",left<=10);if(left<=0)finish()},200);
+}
+function finish(){
+  if(G.over)return;G.over=true;G.running=false;clearInterval(G.timer);
+  if(G.style==="fight"&&!G.ko&&G.hp.L!==G.hp.R){G.ko=true;queueAttack(G.hp.L>G.hp.R?"L":"R",true);setTimeout(showEnd,1500)}
+  else if(G.style==="fight"&&G.ko)setTimeout(showEnd,1500);else showEnd();
+}
+function showEnd(){
+  const nL=$("name"+"L").value,nR=$("name"+"R").value,L=G.sides.L,R=G.sides.R;
+  const ld=lead();let win=ld<0?nL:ld>0?nR:(G.style==="fight"&&G.hp.L!==G.hp.R)?(G.hp.L>G.hp.R?nL:nR):(L.right>R.right?nL:R.right>L.right?nR:"");
+  const title=win?win+" wins!":"It's a draw!";sfx.win();
+  SIDES.forEach(s=>{const P=G.sides[s];send(s,{t:"st",phase:"end",rope:lead(),N:G.N,win:title,right:P.right,wrong:P.wrong})});
+  const ov=$("ov");ov.innerHTML="";const box=document.createElement("div");box.className="endbox";
+  const h=document.createElement("p");h.className="winner";h.textContent=title;box.append(h);
+  const res=document.createElement("div");res.className="res";
+  SIDES.forEach(s=>{const P=G.sides[s],c=document.createElement("div");c.className="card "+s;
+    const t=document.createElement("h2");t.textContent=$("name"+s).value+": "+P.right+" right, "+P.wrong+" wrong";c.append(t);
+    const lab=document.createElement("div");lab.textContent=P.missed.size?"Words to review:":"No mistakes. Great job!";c.append(lab);
+    const ul=document.createElement("ul");P.missed.forEach(w=>{const li=document.createElement("li");li.textContent=w.en+" = "+w.vi;ul.append(li)});c.append(ul);res.append(c)});
+  box.append(res);
+  const row=document.createElement("div");row.className="row";row.style.justifyContent="center";
+  const again=document.createElement("button");again.className="big";again.textContent="Rematch";again.onclick=()=>{ov.classList.add("hide");$("go").onclick()};
+  const copy=document.createElement("button");copy.className="ghost";copy.textContent="Copy words to review";copy.onclick=()=>{const txt=SIDES.map(s=>$("name"+s).value+":\n"+[...G.sides[s].missed.values()].map(w=>"- "+w.en+" = "+w.vi).join("\n")).join("\n\n");navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>copy.textContent="Copied",()=>{})};
+  const back=document.createElement("button");back.className="ghost";back.textContent="Change settings";back.onclick=()=>{ov.classList.add("hide");$("game").classList.add("hide");$("tools").classList.add("hide");$("setup").classList.remove("hide")};
+  row.append(again,copy,back);box.append(row);ov.append(box);ov.classList.remove("hide");
+}
+$("stop").onclick=finish;
+document.addEventListener("keydown",e=>{if(!G.running)return;SIDES.forEach(s=>{const i=KEYS[s].indexOf(e.key);if(i>=0)answer(s,i)})});
+}
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.body.appendChild(s)"></script>
+</body>
+</html>
