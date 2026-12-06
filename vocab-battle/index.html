@@ -149,6 +149,7 @@ input,select,textarea{background:#fff;color:var(--ink);border:2.5px solid var(--
 .half.R::before{content:"P2";right:14px;background:#ffc29e;transform:rotate(5deg)}
 .simul{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-4deg);background:#fff;color:#3b2f4a;border:3px solid #3b2f4a;border-radius:14px;padding:4px 16px;font:800 clamp(18px,3vw,30px)/1.2 "Baloo 2",sans-serif;box-shadow:3px 3px 0 #3b2f4a;animation:simp .9s ease-out forwards;z-index:5;pointer-events:none;white-space:nowrap}
 @keyframes simp{0%{transform:translate(-50%,-50%) scale(.3) rotate(-4deg)}25%{transform:translate(-50%,-50%) scale(1.15) rotate(-4deg)}40%{transform:translate(-50%,-50%) scale(1) rotate(-4deg)}100%{opacity:0;transform:translate(-50%,-70%) rotate(-4deg)}}
+#psv{width:100%;height:180px;display:block}
 </style>
 </head>
 <body>
@@ -213,7 +214,8 @@ input,select,textarea{background:#fff;color:var(--ink);border:2.5px solid var(--
 <!-- ================= PLAYER PHONE ================= -->
 <section id="player" class="hide">
   <div class="who" id="pname">Vocab Battle</div>
-  <div class="bar"><i id="pbar"></i></div>
+  <div class="bar" id="pbarw"><i id="pbar"></i></div>
+  <svg id="psv" class="hide" aria-label="Your fighter"></svg>
   <div class="prompt" id="pp">Connecting…</div>
   <div class="opts" id="po"></div>
   <div class="st" id="pst" style="text-align:center"></div>
@@ -404,6 +406,39 @@ function beep(f,d,type){if(MUTE)return;try{actx();const o=ac.createOscillator(),
 const sfx={ok:()=>{beep(660,.12);setTimeout(()=>beep(880,.15),90)},bad:()=>beep(160,.35,"sawtooth"),tick:()=>beep(520,.1),go:()=>beep(990,.3),win:()=>{[523,659,784,659,784,1046].forEach((f,i)=>setTimeout(()=>{beep(f,.22,"triangle");beep(f/2,.22)},i*130));setTimeout(()=>{noise(1.2,900,3000,.12)},700)},
   whoosh:()=>noise(.22,500,2600,.3),charge:()=>{sweep(150,1200,.6,"sawtooth",.07);sweep(300,2400,.6,"sine",.08)}};
 
+const F={};
+const CH={L:{name:"bunny",body:"#8fd3ff",dark:"#4aa8e0",scarf:"#ffe27a",ear:"bunny"},R:{name:"bear",body:"#ffb38a",dark:"#e07a4a",scarf:"#b6f0c8",ear:"bear"}};
+function stick(s,X,gy,k,now){
+  const f=F[s],c=CH[s],dir=s==="L"?1:-1,lose=f.pose==="lose",win=f.pose==="win",ink="#3b2f4a";
+  const t=now/1000,bob=lose?0:Math.sin(t*3.2+(s==="L"?0:1.7))*(win?4:2.2),l=Math.min(1,Math.abs(f.dx)/(k*70));
+  const sit=lose?22:0,lean=l*8,shY=-108+bob+sit,hy0=-70+bob+sit,headY=-140+bob+sit;
+  let a=f.a,bb=f.b;if(win){a=-5;bb=-55+Math.sin(t*6)*8}if(lose){a=60}
+  const r=d=>d*Math.PI/180,hx=lean+38*Math.cos(r(a)),hy=shY+38*Math.sin(r(a)),tx=hx+62*Math.cos(r(bb)),ty=hy+62*Math.sin(r(bb));
+  const ff=lose?30:14+22*l,bf=lose?-26:-14-6*l,legY=lose?-14:-34+bob*.5;
+  // scarf trailing behind with wave
+  let sc=`M${lean-4},${shY+6}`;for(let i=1;i<=5;i++){const x=lean-6-i*6-l*8,y=shY+8+i*5+Math.sin(t*6-i*0.9)*(2+i*0.9);sc+=` L${x.toFixed(1)},${y.toFixed(1)}`}
+  const ears=c.ear==="bunny"?`<ellipse cx="${lean-8}" cy="${headY-34}" rx="8" ry="22" transform="rotate(${-12+Math.sin(t*2.5)*5} ${lean-8} ${headY-14})" fill="${c.body}" stroke="${ink}" stroke-width="3"/><ellipse cx="${lean+12}" cy="${headY-32}" rx="8" ry="21" transform="rotate(${14+Math.sin(t*2.5+1)*5} ${lean+12} ${headY-14})" fill="${c.body}" stroke="${ink}" stroke-width="3"/><ellipse cx="${lean+12}" cy="${headY-32}" rx="3.5" ry="13" transform="rotate(${14+Math.sin(t*2.5+1)*5} ${lean+12} ${headY-14})" fill="#ffc8dd"/>`
+   :`<circle cx="${lean-16}" cy="${headY-22}" r="10" fill="${c.body}" stroke="${ink}" stroke-width="3"/><circle cx="${lean+20}" cy="${headY-22}" r="10" fill="${c.body}" stroke="${ink}" stroke-width="3"/><circle cx="${lean+20}" cy="${headY-22}" r="4.5" fill="${c.dark}"/>`;
+  const eyes=lose?`<path d="M${lean+4},${headY-2} q5,-6 10,0 M${lean+18},${headY-2} q5,-6 10,0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+   :win?`<path d="M${lean+4},${headY} q5,-7 10,0 M${lean+18},${headY} q5,-7 10,0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+   :`<ellipse cx="${lean+9}" cy="${headY-1}" rx="3.2" ry="${Math.sin(t*1.3+(s==="L"?0:2))>.97?.6:4.2}" fill="${ink}"/><ellipse cx="${lean+23}" cy="${headY-1}" rx="3.2" ry="${Math.sin(t*1.3+(s==="L"?0:2))>.97?.6:4.2}" fill="${ink}"/>`;
+  const mouth=lose?`<path d="M${lean+13},${headY+12} q3,-3 6,0" stroke="${ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`:`<path d="M${lean+13},${headY+9} q3,${win?6:3} 6,0" stroke="${ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  const sword=f.sword?`<path d="M${hx},${hy} L${tx},${ty}" stroke="${ink}" stroke-width="10" stroke-linecap="round"/><path d="M${hx},${hy} L${tx},${ty}" stroke="#fff7e8" stroke-width="6" stroke-linecap="round"/>
+    <path d="M${hx-8*Math.sin(r(bb))},${hy+8*Math.cos(r(bb))} L${hx+8*Math.sin(r(bb))},${hy-8*Math.cos(r(bb))}" stroke="${c.dark}" stroke-width="6" stroke-linecap="round"/><circle cx="${hx-8*Math.cos(r(bb))}" cy="${hy-8*Math.sin(r(bb))}" r="4" fill="#ffe27a" stroke="${ink}" stroke-width="2"/>`:"";
+  return `<g transform="translate(${X+dir*f.dx},${gy}) scale(${dir*k},${k})">
+   <ellipse cx="0" cy="3" rx="30" ry="6" fill="rgba(59,47,74,.22)"/>
+   <path d="M-6,${legY} L${bf},0 M6,${legY} L${ff},0" stroke="${ink}" stroke-width="12" stroke-linecap="round"/><path d="M-6,${legY} L${bf},0 M6,${legY} L${ff},0" stroke="${c.dark}" stroke-width="7" stroke-linecap="round"/>
+   <path d="${sc}" stroke="${ink}" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${sc}" stroke="${c.scarf}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M${lean},${shY+4} L${lean-20},${shY+30}" stroke="${ink}" stroke-width="12" stroke-linecap="round"/><path d="M${lean},${shY+4} L${lean-20},${shY+30}" stroke="${c.body}" stroke-width="7" stroke-linecap="round"/>
+   <ellipse cx="${lean*.6}" cy="${hy0}" rx="27" ry="${34-sit*.2}" fill="${c.body}" stroke="${ink}" stroke-width="3.5"/><ellipse cx="${lean*.6+6}" cy="${hy0+6}" rx="14" ry="18" fill="#fff7ef" opacity=".85"/>
+   <path d="M${lean-18},${shY+2} Q${lean},${shY+10} ${lean+18},${shY+2}" stroke="${c.scarf}" stroke-width="9" fill="none" stroke-linecap="round"/>
+   ${ears}<circle cx="${lean+4}" cy="${headY}" r="28" fill="${c.body}" stroke="${ink}" stroke-width="3.5"/>
+   <ellipse cx="${lean+6}" cy="${headY+12}" rx="5" ry="3" fill="#ff9fb8" opacity=".8"/><ellipse cx="${lean+30}" cy="${headY+10}" rx="5" ry="3" fill="#ff9fb8" opacity=".8"/>${eyes}${mouth}
+   ${lose?`<g transform="translate(${lean+6},${headY-40})"><circle r="3" cx="${Math.cos(t*4)*14}" cy="${Math.sin(t*4)*5}" fill="#ffe27a"/><circle r="3" cx="${Math.cos(t*4+2)*14}" cy="${Math.sin(t*4+2)*5}" fill="#ffe27a"/><circle r="3" cx="${Math.cos(t*4+4)*14}" cy="${Math.sin(t*4+4)*5}" fill="#ffe27a"/></g>`:""}
+   ${sword}
+   <path d="M${lean},${shY+4} L${hx},${hy}" stroke="${ink}" stroke-width="12" stroke-linecap="round"/><path d="M${lean},${shY+4} L${hx},${hy}" stroke="${c.body}" stroke-width="7" stroke-linecap="round"/><circle cx="${hx}" cy="${hy}" r="6" fill="${c.body}" stroke="${ink}" stroke-width="3"/>
+  </g>`;
+}
 /* ---------- PLAYER (phone) ---------- */
 if(params.get("join")){
   const side=params.get("side")==="R"?"R":"L";
@@ -420,7 +455,7 @@ if(params.get("join")){
   }
   function onMsg(m){
     if(m.t==="name"){$("pname").textContent=m.name}
-    if(m.t==="st"){$("pbar").style.left=(50+m.rope/m.N*50)+"%";
+    if(m.t==="st"){$("pbar").style.left=(50+m.rope/m.N*50)+"%";if(m.hp&&m.style!=="rope"){PS=m;$("pbarw").classList.add("hide");$("psv").classList.remove("hide");if(!praf)praf=requestAnimationFrame(pdraw)}
       if(m.phase==="count")$("pp").textContent=m.n;
       if(m.phase==="end"){$("pp").textContent=m.win;$("po").innerHTML="";status("Your score: "+m.right+" right, "+m.wrong+" wrong")}}
     if(m.t==="q"){curId=m.id;$("pp").innerHTML="";const s=document.createElement("small");s.textContent=m.hint;$("pp").append(document.createTextNode(m.prompt),s);
@@ -428,6 +463,15 @@ if(params.get("join")){
     if(m.t==="r"){const bs=$("po").children;if(bs[m.pick])bs[m.pick].classList.add(m.ok?"right":"wrong");if(!m.ok&&bs[m.ans])bs[m.ans].classList.add("right");
       if(navigator.vibrate&&!m.ok)navigator.vibrate(200);status(m.ok?"Nice!":"Frozen…")}
   }
+  let PS=null,praf=0;
+  function pdraw(now){praf=requestAnimationFrame(pdraw);const sv=$("psv");if(!PS||!sv)return;const o=side==="L"?"R":"L",W=sv.clientWidth||340,H=180,ink="#3b2f4a";
+    if(!F[side])F[side]={dx:0,a:-25,b:-70,g:0,sword:true,pose:"idle",hit:0};const f=F[side];
+    f.pose=PS.hp[side]<=0?"lose":PS.hp[o]<=0?"win":"idle";f.sword=f.pose!=="lose";if(f.pose==="win"){f.a=-5;f.b=-55}
+    if(f.last!=null&&PS.hp[side]<f.last){f.hurt=now}f.last=PS.hp[side];const sh=f.hurt&&now-f.hurt<250?Math.sin(now/20)*4:0;
+    const bar=(y,h,s,lab)=>{const q=Math.max(0,PS.hp[s]/PS.MAX),col=s==="L"?"#6cc4ff":"#ff9e6b";return `<rect x="10" y="${y}" width="${W-20}" height="${h}" rx="${h/2}" fill="#fff" stroke="${ink}" stroke-width="2.5"/><rect x="12" y="${y+2}" width="${Math.max(0,(W-24)*q)}" height="${h-4}" rx="${(h-4)/2}" fill="${q<.3?'#ff7a93':col}"/><text x="18" y="${y+h*.72}" font-size="${h*.6}" font-weight="800" fill="${ink}">${lab} ${PS.hp[s]}</text>`};
+    let pips="";const en=(PS.en&&PS.en[side])||0;for(let i=0;i<5;i++)pips+=`<circle cx="${W-20-i*16}" cy="${H-14}" r="6" fill="${i<en?'#ffd23f':'#fff'}" stroke="${ink}" stroke-width="2"/>`;
+    sv.setAttribute("viewBox",`0 0 ${W} ${H}`);
+    sv.innerHTML=`<rect width="${W}" height="${H}" rx="16" fill="#e9e4ff" stroke="${ink}" stroke-width="3"/><ellipse cx="${W/2}" cy="${H+60}" rx="${W*.7}" ry="80" fill="#c9f2d6" stroke="${ink}" stroke-width="3"/>${bar(10,22,side,"You")}${bar(38,14,o,"Rival")}<g transform="translate(${sh},0)">${stick(side,W/2,H-12,.55,now)}</g>${pips}`;}
   const wait=setInterval(()=>{if(window.Peer){clearInterval(wait);connect()}},150);
   setTimeout(()=>{if(!window.Peer){clearInterval(wait);status("Could not load the game connection. Check the internet and reload.")}},8000);
 }else{
@@ -504,7 +548,7 @@ function answer(s,i){
   setTimeout(()=>{h.classList.remove("good","badf");$("f"+s).classList.add("hide");if(G.running)newQ(s)},ok?350:1400);
 }
 function score(){SIDES.forEach(s=>{const P=G.sides[s];$("gs"+s).textContent=P.right+" right · "+P.wrong+" wrong"+(P.streak>=3?" · streak "+P.streak:"")})}
-function broadcast(extra){SIDES.forEach(s=>send(s,Object.assign({t:"st",phase:G.running?"play":"end",rope:lead(),N:G.N},extra||{})))}
+function broadcast(extra){SIDES.forEach(s=>send(s,Object.assign({t:"st",phase:G.running?"play":"end",rope:lead(),N:G.N,hp:G.hp,MAX:G.MAX,en:{L:(G.sides.L||{}).energy||0,R:(G.sides.R||{}).energy||0},style:G.style},extra||{})))}
 
 function popup(s,txt,cls){const a=document.querySelector(".arena"),d=document.createElement("div");d.className="pop "+cls;d.textContent=txt;
   d.style.left=(s==="L"?14+Math.random()*12:58+Math.random()*12)+"%";d.style.top=(cls?18:34)+Math.random()*10+"%";a.append(d);setTimeout(()=>d.remove(),950)}
@@ -514,7 +558,7 @@ function superMove(s){const d=document.createElement("div");d.className="super";
   sfx.charge();[262,392,523,784].forEach((f,i)=>setTimeout(()=>beep(f,.25,"square"),300+i*80));setTimeout(()=>d.remove(),1450)}
 /* ---- animated sword duel ---- */
 const lerp=(a,b,t)=>a+(b-a)*Math.max(0,Math.min(1,t)),ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
-const F={};const FX={q:[],cur:null,sparks:[],fly:null,raf:0,trail:[],stop:0};
+const FX={q:[],cur:null,sparks:[],fly:null,raf:0,trail:[],stop:0};
 function shake(n){const a=document.querySelector(".arena");a.style.setProperty("--sh",n+"px");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake")}
 function resetFighters(){["L","R"].forEach(s=>F[s]={dx:0,a:-25,b:-70,g:0,sword:true,pose:"idle",hit:0});FX.q=[];FX.cur=null;FX.sparks=[];FX.fly=null;FX.trail=[];G.ghost={L:G.hp.L,R:G.hp.R}}
 resetFighters();
@@ -546,38 +590,6 @@ function tick(now){
 }
 function tipPos(s,W,H,k,frac){const f=F[s],dir=s==="L"?1:-1,X=(s==="L"?W*(W<700?.27:.38):W*(W<700?.73:.62))+dir*f.dx,gy=H*.88,l=Math.min(1,Math.abs(f.dx)/(k*70)),lean=l*10,r=d=>d*Math.PI/180;
   const hx=lean+38*Math.cos(r(f.a)),hy=-108+38*Math.sin(r(f.a)),L=62*(frac||1);return{x:X+dir*k*(hx+L*Math.cos(r(f.b))),y:gy+k*(hy+L*Math.sin(r(f.b)))}}
-const CH={L:{name:"bunny",body:"#8fd3ff",dark:"#4aa8e0",scarf:"#ffe27a",ear:"bunny"},R:{name:"bear",body:"#ffb38a",dark:"#e07a4a",scarf:"#b6f0c8",ear:"bear"}};
-function stick(s,X,gy,k,now){
-  const f=F[s],c=CH[s],dir=s==="L"?1:-1,lose=f.pose==="lose",win=f.pose==="win",ink="#3b2f4a";
-  const t=now/1000,bob=lose?0:Math.sin(t*3.2+(s==="L"?0:1.7))*(win?4:2.2),l=Math.min(1,Math.abs(f.dx)/(k*70));
-  const sit=lose?22:0,lean=l*8,shY=-108+bob+sit,hy0=-70+bob+sit,headY=-140+bob+sit;
-  let a=f.a,bb=f.b;if(win){a=-5;bb=-55+Math.sin(t*6)*8}if(lose){a=60}
-  const r=d=>d*Math.PI/180,hx=lean+38*Math.cos(r(a)),hy=shY+38*Math.sin(r(a)),tx=hx+62*Math.cos(r(bb)),ty=hy+62*Math.sin(r(bb));
-  const ff=lose?30:14+22*l,bf=lose?-26:-14-6*l,legY=lose?-14:-34+bob*.5;
-  // scarf trailing behind with wave
-  let sc=`M${lean-4},${shY+6}`;for(let i=1;i<=5;i++){const x=lean-6-i*6-l*8,y=shY+8+i*5+Math.sin(t*6-i*0.9)*(2+i*0.9);sc+=` L${x.toFixed(1)},${y.toFixed(1)}`}
-  const ears=c.ear==="bunny"?`<ellipse cx="${lean-8}" cy="${headY-34}" rx="8" ry="22" transform="rotate(${-12+Math.sin(t*2.5)*5} ${lean-8} ${headY-14})" fill="${c.body}" stroke="${ink}" stroke-width="3"/><ellipse cx="${lean+12}" cy="${headY-32}" rx="8" ry="21" transform="rotate(${14+Math.sin(t*2.5+1)*5} ${lean+12} ${headY-14})" fill="${c.body}" stroke="${ink}" stroke-width="3"/><ellipse cx="${lean+12}" cy="${headY-32}" rx="3.5" ry="13" transform="rotate(${14+Math.sin(t*2.5+1)*5} ${lean+12} ${headY-14})" fill="#ffc8dd"/>`
-   :`<circle cx="${lean-16}" cy="${headY-22}" r="10" fill="${c.body}" stroke="${ink}" stroke-width="3"/><circle cx="${lean+20}" cy="${headY-22}" r="10" fill="${c.body}" stroke="${ink}" stroke-width="3"/><circle cx="${lean+20}" cy="${headY-22}" r="4.5" fill="${c.dark}"/>`;
-  const eyes=lose?`<path d="M${lean+4},${headY-2} q5,-6 10,0 M${lean+18},${headY-2} q5,-6 10,0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`
-   :win?`<path d="M${lean+4},${headY} q5,-7 10,0 M${lean+18},${headY} q5,-7 10,0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`
-   :`<ellipse cx="${lean+9}" cy="${headY-1}" rx="3.2" ry="${Math.sin(t*1.3+(s==="L"?0:2))>.97?.6:4.2}" fill="${ink}"/><ellipse cx="${lean+23}" cy="${headY-1}" rx="3.2" ry="${Math.sin(t*1.3+(s==="L"?0:2))>.97?.6:4.2}" fill="${ink}"/>`;
-  const mouth=lose?`<path d="M${lean+13},${headY+12} q3,-3 6,0" stroke="${ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`:`<path d="M${lean+13},${headY+9} q3,${win?6:3} 6,0" stroke="${ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
-  const sword=f.sword?`<path d="M${hx},${hy} L${tx},${ty}" stroke="${ink}" stroke-width="10" stroke-linecap="round"/><path d="M${hx},${hy} L${tx},${ty}" stroke="#fff7e8" stroke-width="6" stroke-linecap="round"/>
-    <path d="M${hx-8*Math.sin(r(bb))},${hy+8*Math.cos(r(bb))} L${hx+8*Math.sin(r(bb))},${hy-8*Math.cos(r(bb))}" stroke="${c.dark}" stroke-width="6" stroke-linecap="round"/><circle cx="${hx-8*Math.cos(r(bb))}" cy="${hy-8*Math.sin(r(bb))}" r="4" fill="#ffe27a" stroke="${ink}" stroke-width="2"/>`:"";
-  return `<g transform="translate(${X+dir*f.dx},${gy}) scale(${dir*k},${k})">
-   <ellipse cx="0" cy="3" rx="30" ry="6" fill="rgba(59,47,74,.22)"/>
-   <path d="M-6,${legY} L${bf},0 M6,${legY} L${ff},0" stroke="${ink}" stroke-width="12" stroke-linecap="round"/><path d="M-6,${legY} L${bf},0 M6,${legY} L${ff},0" stroke="${c.dark}" stroke-width="7" stroke-linecap="round"/>
-   <path d="${sc}" stroke="${ink}" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${sc}" stroke="${c.scarf}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-   <path d="M${lean},${shY+4} L${lean-20},${shY+30}" stroke="${ink}" stroke-width="12" stroke-linecap="round"/><path d="M${lean},${shY+4} L${lean-20},${shY+30}" stroke="${c.body}" stroke-width="7" stroke-linecap="round"/>
-   <ellipse cx="${lean*.6}" cy="${hy0}" rx="27" ry="${34-sit*.2}" fill="${c.body}" stroke="${ink}" stroke-width="3.5"/><ellipse cx="${lean*.6+6}" cy="${hy0+6}" rx="14" ry="18" fill="#fff7ef" opacity=".85"/>
-   <path d="M${lean-18},${shY+2} Q${lean},${shY+10} ${lean+18},${shY+2}" stroke="${c.scarf}" stroke-width="9" fill="none" stroke-linecap="round"/>
-   ${ears}<circle cx="${lean+4}" cy="${headY}" r="28" fill="${c.body}" stroke="${ink}" stroke-width="3.5"/>
-   <ellipse cx="${lean+6}" cy="${headY+12}" rx="5" ry="3" fill="#ff9fb8" opacity=".8"/><ellipse cx="${lean+30}" cy="${headY+10}" rx="5" ry="3" fill="#ff9fb8" opacity=".8"/>${eyes}${mouth}
-   ${lose?`<g transform="translate(${lean+6},${headY-40})"><circle r="3" cx="${Math.cos(t*4)*14}" cy="${Math.sin(t*4)*5}" fill="#ffe27a"/><circle r="3" cx="${Math.cos(t*4+2)*14}" cy="${Math.sin(t*4+2)*5}" fill="#ffe27a"/><circle r="3" cx="${Math.cos(t*4+4)*14}" cy="${Math.sin(t*4+4)*5}" fill="#ffe27a"/></g>`:""}
-   ${sword}
-   <path d="M${lean},${shY+4} L${hx},${hy}" stroke="${ink}" stroke-width="12" stroke-linecap="round"/><path d="M${lean},${shY+4} L${hx},${hy}" stroke="${c.body}" stroke-width="7" stroke-linecap="round"/><circle cx="${hx}" cy="${hy}" r="6" fill="${c.body}" stroke="${ink}" stroke-width="3"/>
-  </g>`;
-}
 function drawFight(sv,W,H){
   const gy=H*.88,bw=W*.38,k=Math.min(1.05,H/300,W/560),PX=W<700?[.27,.73]:[.38,.62],now=performance.now();
   const bar=(x,s,flip)=>{const p=G.hp[s]/G.MAX,gp=(G.ghost?G.ghost[s]:G.hp[s])/G.MAX,P=G.sides[s]||{energy:0},col=s==="L"?"#6cc4ff":"#ff9e6b",ink="#3b2f4a",h=24,y=14;
@@ -640,7 +652,7 @@ function showEnd(){
   const nL=$("name"+"L").value,nR=$("name"+"R").value,L=G.sides.L,R=G.sides.R;
   const ld=lead();let win=ld<0?nL:ld>0?nR:(G.style==="fight"&&G.hp.L!==G.hp.R)?(G.hp.L>G.hp.R?nL:nR):(L.right>R.right?nL:R.right>L.right?nR:"");
   const title=win?win+" wins!":"It's a draw!";sfx.win();
-  SIDES.forEach(s=>{const P=G.sides[s];send(s,{t:"st",phase:"end",rope:lead(),N:G.N,win:title,right:P.right,wrong:P.wrong})});
+  SIDES.forEach(s=>{const P=G.sides[s];send(s,{t:"st",phase:"end",rope:lead(),N:G.N,hp:G.hp,MAX:G.MAX,style:G.style,win:title,right:P.right,wrong:P.wrong})});
   const ov=$("ov");ov.innerHTML="";const box=document.createElement("div");box.className="endbox";
   const h=document.createElement("p");h.className="winner";h.textContent=title;box.append(h);
   const res=document.createElement("div");res.className="res";
