@@ -142,6 +142,13 @@ input,select,textarea{background:#fff;color:var(--ink);border:2.5px solid var(--
 #player.L .prompt{background:#dff1ff}#player.R .prompt{background:#ffe6d6}
 .bar{background:#fff;border:2px solid var(--ink)}.bar i{background:var(--ink)}
 .tools .ghost{font-weight:700}
+
+.half{position:relative}
+.half::before{position:absolute;top:-10px;z-index:3;font:800 14px/1 "Baloo 2",sans-serif;padding:5px 10px;border:2.5px solid #3b2f4a;border-radius:10px;color:#3b2f4a;box-shadow:2px 2px 0 #3b2f4a;font-size:17px!important;line-height:1!important}
+.half.L::before{content:"P1";left:14px;background:#9bd8ff;transform:rotate(-5deg)}
+.half.R::before{content:"P2";right:14px;background:#ffc29e;transform:rotate(5deg)}
+.simul{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-4deg);background:#fff;color:#3b2f4a;border:3px solid #3b2f4a;border-radius:14px;padding:4px 16px;font:800 clamp(18px,3vw,30px)/1.2 "Baloo 2",sans-serif;box-shadow:3px 3px 0 #3b2f4a;animation:simp .9s ease-out forwards;z-index:5;pointer-events:none;white-space:nowrap}
+@keyframes simp{0%{transform:translate(-50%,-50%) scale(.3) rotate(-4deg)}25%{transform:translate(-50%,-50%) scale(1.15) rotate(-4deg)}40%{transform:translate(-50%,-50%) scale(1) rotate(-4deg)}100%{opacity:0;transform:translate(-50%,-70%) rotate(-4deg)}}
 </style>
 </head>
 <body>
@@ -199,7 +206,7 @@ input,select,textarea{background:#fff;color:var(--ink);border:2.5px solid var(--
     <div class="half R" id="hR"><div class="prompt" id="pR"></div><div class="opts" id="oR"></div><div class="phone">Answer on your phone</div><div class="frz hide" id="fR">Frozen!</div></div>
   </div>
 </section>
-<div class="tools hide" id="tools"><button class="ghost" id="stop">End round</button></div>
+<div class="tools hide" id="tools"><button class="ghost" id="mute" title="Sound on/off">🔊</button><button class="ghost" id="stop">End round</button></div>
 
 <div class="overlay hide" id="ov"></div>
 
@@ -386,8 +393,16 @@ const store={get(k,d){try{const v=localStorage.getItem("vb_"+k);return v==null?d
 
 /* ---------- sound ---------- */
 let ac=null;
-function beep(f,d,type){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-const sfx={ok:()=>{beep(660,.12);setTimeout(()=>beep(880,.15),90)},bad:()=>beep(160,.35,"sawtooth"),tick:()=>beep(520,.1),go:()=>beep(990,.3),win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.25),i*140))};
+let MUTE=localStorage.getItem("vb_mute")==="1";
+function actx(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();return ac}
+function noise(d,f0,f1,vol){if(MUTE)return;try{const a=actx(),n=a.sampleRate*d,b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;
+  const src=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;src.buffer=b;bp.type="bandpass";bp.Q.value=1.2;bp.frequency.setValueAtTime(f0,t);bp.frequency.exponentialRampToValueAtTime(f1,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.25,t+d*.3);g.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(bp).connect(g).connect(a.destination);src.start()}catch(e){}}
+function sweep(f0,f1,d,type,vol){if(MUTE)return;try{const a=actx(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type||"sine";o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);
+  g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start();o.stop(t+d)}catch(e){}}
+function beep(f,d,type){if(MUTE)return;try{actx();const o=ac.createOscillator(),g=ac.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const sfx={ok:()=>{beep(660,.12);setTimeout(()=>beep(880,.15),90)},bad:()=>beep(160,.35,"sawtooth"),tick:()=>beep(520,.1),go:()=>beep(990,.3),win:()=>{[523,659,784,659,784,1046].forEach((f,i)=>setTimeout(()=>{beep(f,.22,"triangle");beep(f/2,.22)},i*130));setTimeout(()=>{noise(1.2,900,3000,.12)},700)},
+  whoosh:()=>noise(.22,500,2600,.3),charge:()=>{sweep(150,1200,.6,"sawtooth",.07);sweep(300,2400,.6,"sine",.08)}};
 
 /* ---------- PLAYER (phone) ---------- */
 if(params.get("join")){
@@ -481,7 +496,7 @@ function answer(s,i){
   if(ok){P.right++;P.streak++;sfx.ok();
     if(G.style==="fight"){const t=other(s);let dmg=60+20*Math.min(P.streak-1,3);P.energy++;
       if(P.energy>=5){P.energy=0;dmg+=150;superMove(s)}
-      G.hp[t]=Math.max(0,G.hp[t]-dmg);queueAttack(s,G.hp[t]<=0);popup(t,"-"+dmg,"");if(P.streak>=2)popup(s,P.streak+" HIT","hit")}
+      G.hp[t]=Math.max(0,G.hp[t]-dmg);queueAttack(s,G.hp[t]<=0);setTimeout(sfx.whoosh,60);const nw=performance.now();if(G.lastOk&&G.lastOk.s!==s&&nw-G.lastOk.t<600)simul();G.lastOk={s,t:nw};popup(t,"-"+dmg,"");if(P.streak>=2)popup(s,P.streak+" HIT","hit")}
     else{G.rope+=s==="L"?-1:1;if(P.streak%3===0)G.rope+=s==="L"?-1:1}}
   else{P.wrong++;P.streak=0;P.energy=Math.max(0,P.energy-1);P.missed.set(q.w.en,q.w);sfx.bad();$("f"+s).classList.remove("hide")}
   G.rope=Math.max(-G.N,Math.min(G.N,G.rope));drawArena();score();broadcast();
@@ -493,9 +508,10 @@ function broadcast(extra){SIDES.forEach(s=>send(s,Object.assign({t:"st",phase:G.
 
 function popup(s,txt,cls){const a=document.querySelector(".arena"),d=document.createElement("div");d.className="pop "+cls;d.textContent=txt;
   d.style.left=(s==="L"?14+Math.random()*12:58+Math.random()*12)+"%";d.style.top=(cls?18:34)+Math.random()*10+"%";a.append(d);setTimeout(()=>d.remove(),950)}
+function simul(){const a=document.querySelector(".arena"),d=document.createElement("div");d.className="simul";d.textContent="Same time!";a.append(d);beep(880,.1,"square");setTimeout(()=>beep(1320,.15,"square"),80);setTimeout(()=>d.remove(),1000)}
 function superMove(s){const d=document.createElement("div");d.className="super";d.classList.add(s);
   const b=document.createElement("b");b.textContent=s==="L"?"Carrot Comet!":"Honey Hurricane!";const n=document.createElement("span");n.textContent="SUPER MOVE · "+$("name"+s).value+" · 5 in a row";d.append(b,n);document.body.append(d);
-  [196,262,392,523].forEach((f,i)=>setTimeout(()=>beep(f,.3,"square"),i*90));setTimeout(()=>d.remove(),1450)}
+  sfx.charge();[262,392,523,784].forEach((f,i)=>setTimeout(()=>beep(f,.25,"square"),300+i*80));setTimeout(()=>d.remove(),1450)}
 /* ---- animated sword duel ---- */
 const lerp=(a,b,t)=>a+(b-a)*Math.max(0,Math.min(1,t)),ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
 const F={};const FX={q:[],cur:null,sparks:[],fly:null,raf:0,trail:[],stop:0};
@@ -503,7 +519,7 @@ function shake(n){const a=document.querySelector(".arena");a.style.setProperty("
 function resetFighters(){["L","R"].forEach(s=>F[s]={dx:0,a:-25,b:-70,g:0,sword:true,pose:"idle",hit:0});FX.q=[];FX.cur=null;FX.sparks=[];FX.fly=null;FX.trail=[];G.ghost={L:G.hp.L,R:G.hp.R}}
 resetFighters();
 function queueAttack(s,final){if(final)FX.q=[];else if(FX.q.length>=3)return;FX.q.push({s,final});if(!FX.raf)FX.raf=requestAnimationFrame(tick)}
-function clang(){beep(1400,.08,"triangle");setTimeout(()=>beep(2100,.12,"triangle"),30)}
+function clang(){beep(1400,.08,"triangle");beep(2637,.18,"sine");setTimeout(()=>beep(2100,.12,"triangle"),30);noise(.08,4000,7000,.18)}
 function tick(now){
   FX.raf=0;const sv=$("arena");if(G.style!=="fight"||$("game").classList.contains("hide"))return;
   const W=sv.clientWidth,H=sv.clientHeight,k=Math.min(1.05,H/300,W/560),reach=W*.115;
@@ -640,11 +656,13 @@ function showEnd(){
   row.append(again,copy,back);box.append(row);ov.append(box);ov.classList.remove("hide");
 }
 $("stop").onclick=finish;
-document.addEventListener("keydown",e=>{if(!G.running)return;SIDES.forEach(s=>{const i=KEYS[s].indexOf(e.key);if(i>=0)answer(s,i)})});
+document.addEventListener("keydown",e=>{if(!G.running)return;const np=["Numpad1","Numpad2","Numpad3","Numpad4"].indexOf(e.code);if(np>=0){answer("R",np);return}SIDES.forEach(s=>{const i=KEYS[s].indexOf(e.key);if(i>=0)answer(s,i)})});
 }
+(()=>{const m=$("mute");if(!m)return;const upd=()=>m.textContent=MUTE?"🔇":"🔊";upd();m.onclick=()=>{MUTE=!MUTE;localStorage.setItem("vb_mute",MUTE?"1":"0");upd()}})();
 }
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.body.appendChild(s)"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.body.appendChild(s)">
+</script>
 </body>
 </html>
