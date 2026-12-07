@@ -463,7 +463,7 @@ if(params.get("join")){
     if(!window.Peer){status("Could not load the game connection. Check the internet and reload.");return}
     const peer=new Peer(PCFG);status("Reaching the game server…");setTimeout(()=>{if(!peer.open)status("Can't reach the game server. Try a phone hotspot or another Wi-Fi, then reload.")},10000);
     peer.on("open",()=>{conn=peer.connect("vocabbattle-"+params.get("join"),{reliable:true,metadata:{side}});status("Joining room…");conn.on("iceStateChanged",st=>{if(st==="failed")status("Your network is blocking the game. Switch Wi-Fi ↔ mobile data and reload.")});setTimeout(()=>{if(!conn.open)status("Still connecting… If this stays, switch Wi-Fi ↔ mobile data and reload.")},12000);
-      conn.on("open",()=>{status("Connected. Wait for the teacher to start.");conn.send({t:"hello",side})});
+      conn.on("open",()=>{status("Connected. Wait for the teacher to start.");$("pp").textContent="✓ Connected! Waiting for the teacher…";conn.send({t:"hello",side})});
       conn.on("data",onMsg);conn.on("close",()=>status("Disconnected. Reload to rejoin."))});
     peer.on("error",e=>status("Connection problem ("+e.type+"). Reload to try again."));
   }
