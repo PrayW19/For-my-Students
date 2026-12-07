@@ -150,6 +150,19 @@ input,select,textarea{background:#fff;color:var(--ink);border:2.5px solid var(--
 .simul{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-4deg);background:#fff;color:#3b2f4a;border:3px solid #3b2f4a;border-radius:14px;padding:4px 16px;font:800 clamp(18px,3vw,30px)/1.2 "Baloo 2",sans-serif;box-shadow:3px 3px 0 #3b2f4a;animation:simp .9s ease-out forwards;z-index:5;pointer-events:none;white-space:nowrap}
 @keyframes simp{0%{transform:translate(-50%,-50%) scale(.3) rotate(-4deg)}25%{transform:translate(-50%,-50%) scale(1.15) rotate(-4deg)}40%{transform:translate(-50%,-50%) scale(1) rotate(-4deg)}100%{opacity:0;transform:translate(-50%,-70%) rotate(-4deg)}}
 #psv{width:100%;height:180px;display:block}
+.frz{background:linear-gradient(160deg,rgba(214,241,255,.88),rgba(170,220,255,.82))!important;color:#1d4e7a!important;border:3px solid #fff;box-shadow:inset 0 0 0 3px #9fd4f5,inset 0 0 30px #ffffff;overflow:hidden;z-index:4}
+.frz:not(.hide){animation:frzIn .25s ease-out}
+.frz .ice{display:flex;flex-direction:column;align-items:center;gap:10px;background:#fff;border:3px solid #3b2f4a;border-radius:16px;padding:8px 22px;box-shadow:3px 3px 0 #3b2f4a;transform:rotate(-3deg);animation:shiver .12s infinite alternate}
+.frz .ice b{font-size:clamp(22px,4vw,38px);color:#1d6fa8}.frz .an{font:700 clamp(15px,2.2vw,22px)/1.2 "Baloo 2",sans-serif;color:#3b2f4a;text-align:center;max-width:36vw}
+.frz .tm{display:block;height:8px;width:160px;border-radius:5px;background:#5bb8ef;transform-origin:left;animation:drain 2.4s linear forwards}
+.frz .fl{position:absolute;top:-30px;font-size:24px;color:#fff;text-shadow:0 0 3px #5bb8ef;animation:snow 2.4s linear infinite}
+.frz .fl:nth-of-type(1){left:10%;animation-delay:0s}.frz .fl:nth-of-type(2){left:30%;animation-delay:.5s}.frz .fl:nth-of-type(3){left:52%;animation-delay:1.1s}.frz .fl:nth-of-type(4){left:72%;animation-delay:.3s}.frz .fl:nth-of-type(5){left:88%;animation-delay:1.6s}
+@keyframes frzIn{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
+@keyframes shiver{from{transform:rotate(-3deg) translateX(-2px)}to{transform:rotate(-3deg) translateX(2px)}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes snow{from{transform:translateY(0) rotate(0)}to{transform:translateY(420px) rotate(240deg)}}
+#player.frozen #po{position:relative;pointer-events:none;filter:saturate(.3) brightness(1.1)}
+#player.frozen #po::after{content:"❄ Frozen! ❄";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 34px "Baloo 2",sans-serif;color:#1d6fa8;background:linear-gradient(160deg,rgba(214,241,255,.85),rgba(170,220,255,.8));border:3px solid #fff;border-radius:18px;box-shadow:inset 0 0 0 3px #9fd4f5;animation:frzIn .25s ease-out}
 </style>
 </head>
 <body>
@@ -203,8 +216,8 @@ input,select,textarea{background:#fff;color:var(--ink);border:2.5px solid var(--
   </div>
   <div class="arena"><svg id="arena" aria-label="Tug of war rope"></svg></div>
   <div class="halves">
-    <div class="half L" id="hL"><div class="prompt" id="pL"></div><div class="opts" id="oL"></div><div class="phone">Answer on your phone</div><div class="frz hide" id="fL">Frozen!</div></div>
-    <div class="half R" id="hR"><div class="prompt" id="pR"></div><div class="opts" id="oR"></div><div class="phone">Answer on your phone</div><div class="frz hide" id="fR">Frozen!</div></div>
+    <div class="half L" id="hL"><div class="prompt" id="pL"></div><div class="opts" id="oL"></div><div class="phone">Answer on your phone</div><div class="frz hide" id="fL"><div class="ice"><b>❄ Frozen! ❄</b><small class="an"></small><i class="tm"></i></div><span class="fl">❄</span><span class="fl">❅</span><span class="fl">❆</span><span class="fl">❄</span><span class="fl">❅</span></div></div>
+    <div class="half R" id="hR"><div class="prompt" id="pR"></div><div class="opts" id="oR"></div><div class="phone">Answer on your phone</div><div class="frz hide" id="fR"><div class="ice"><b>❄ Frozen! ❄</b><small class="an"></small><i class="tm"></i></div><span class="fl">❄</span><span class="fl">❅</span><span class="fl">❆</span><span class="fl">❄</span><span class="fl">❅</span></div></div>
   </div>
 </section>
 <div class="tools hide" id="tools"><button class="ghost" id="mute" title="Sound on/off">🔊</button><button class="ghost" id="stop">End round</button></div>
@@ -404,7 +417,7 @@ function sweep(f0,f1,d,type,vol){if(MUTE)return;try{const a=actx(),o=a.createOsc
   g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start();o.stop(t+d)}catch(e){}}
 function beep(f,d,type){if(MUTE)return;try{actx();const o=ac.createOscillator(),g=ac.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 const sfx={ok:()=>{beep(660,.12);setTimeout(()=>beep(880,.15),90)},bad:()=>beep(160,.35,"sawtooth"),tick:()=>beep(520,.1),go:()=>beep(990,.3),win:()=>{[523,659,784,659,784,1046].forEach((f,i)=>setTimeout(()=>{beep(f,.22,"triangle");beep(f/2,.22)},i*130));setTimeout(()=>{noise(1.2,900,3000,.12)},700)},
-  whoosh:()=>noise(.22,500,2600,.3),charge:()=>{sweep(150,1200,.6,"sawtooth",.07);sweep(300,2400,.6,"sine",.08)}};
+  freeze:()=>{[2637,2093,1760,1319].forEach((f,i)=>setTimeout(()=>beep(f,.18,"sine"),120+i*70));noise(.5,6000,2500,.08)},whoosh:()=>noise(.22,500,2600,.3),charge:()=>{sweep(150,1200,.6,"sawtooth",.07);sweep(300,2400,.6,"sine",.08)}};
 
 const F={};
 const CH={L:{name:"bunny",body:"#8fd3ff",dark:"#4aa8e0",scarf:"#ffe27a",ear:"bunny"},R:{name:"bear",body:"#ffb38a",dark:"#e07a4a",scarf:"#b6f0c8",ear:"bear"}};
@@ -461,7 +474,7 @@ if(params.get("join")){
     if(m.t==="q"){curId=m.id;$("pp").innerHTML="";const s=document.createElement("small");s.textContent=m.hint;$("pp").append(document.createTextNode(m.prompt),s);
       $("po").innerHTML="";m.opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.textContent=o;b.onclick=()=>{if(conn&&curId===m.id)conn.send({t:"a",id:m.id,i})};$("po").append(b)});status("")}
     if(m.t==="r"){const bs=$("po").children;if(bs[m.pick])bs[m.pick].classList.add(m.ok?"right":"wrong");if(!m.ok&&bs[m.ans])bs[m.ans].classList.add("right");
-      if(navigator.vibrate&&!m.ok)navigator.vibrate(200);status(m.ok?"Nice!":"Frozen…")}
+      if(navigator.vibrate&&!m.ok)navigator.vibrate(200);status(m.ok?"Nice!":"Frozen…");if(!m.ok){$("player").classList.add("frozen");setTimeout(()=>$("player").classList.remove("frozen"),2400)}}
   }
   let PS=null,praf=0;
   function pdraw(now){praf=requestAnimationFrame(pdraw);const sv=$("psv");if(!PS||!sv)return;const o=side==="L"?"R":"L",W=sv.clientWidth||340,H=180,ink="#3b2f4a";
@@ -542,10 +555,10 @@ function answer(s,i){
       if(P.energy>=5){P.energy=0;dmg+=150;superMove(s)}
       G.hp[t]=Math.max(0,G.hp[t]-dmg);queueAttack(s,G.hp[t]<=0);setTimeout(sfx.whoosh,60);const nw=performance.now();if(G.lastOk&&G.lastOk.s!==s&&nw-G.lastOk.t<600)simul();G.lastOk={s,t:nw};popup(t,"-"+dmg,"");if(P.streak>=2)popup(s,P.streak+" HIT","hit")}
     else{G.rope+=s==="L"?-1:1;if(P.streak%3===0)G.rope+=s==="L"?-1:1}}
-  else{P.wrong++;P.streak=0;P.energy=Math.max(0,P.energy-1);P.missed.set(q.w.en,q.w);sfx.bad();$("f"+s).classList.remove("hide")}
+  else{P.wrong++;P.streak=0;P.energy=Math.max(0,P.energy-1);P.missed.set(q.w.en,q.w);sfx.bad();sfx.freeze();P.frozenUntil=performance.now()+2400;const fz=$("f"+s),tm=fz.querySelector(".tm");fz.querySelector(".an").textContent=q.prompt+" = "+q.opts[q.ans];if(tm){tm.style.animation="none";void tm.offsetWidth;tm.style.animation=""}fz.classList.remove("hide")}
   G.rope=Math.max(-G.N,Math.min(G.N,G.rope));drawArena();score();broadcast();
   if(Math.abs(G.rope)>=G.N||G.hp.L<=0||G.hp.R<=0){G.ko=true;if(G.style==="fight")finish();else setTimeout(finish,400)}
-  setTimeout(()=>{h.classList.remove("good","badf");$("f"+s).classList.add("hide");if(G.running)newQ(s)},ok?350:1400);
+  setTimeout(()=>{h.classList.remove("good","badf");$("f"+s).classList.add("hide");if(G.running)newQ(s)},ok?350:2400);
 }
 function score(){SIDES.forEach(s=>{const P=G.sides[s];$("gs"+s).textContent=P.right+" right · "+P.wrong+" wrong"+(P.streak>=3?" · streak "+P.streak:"")})}
 function broadcast(extra){SIDES.forEach(s=>send(s,Object.assign({t:"st",phase:G.running?"play":"end",rope:lead(),N:G.N,hp:G.hp,MAX:G.MAX,en:{L:(G.sides.L||{}).energy||0,R:(G.sides.R||{}).energy||0},style:G.style},extra||{})))}
@@ -608,7 +621,7 @@ function drawFight(sv,W,H){
    <g transform="translate(${W*.88},${H*.3})"><circle r="${H*.06}" fill="#b6f0c8" stroke="#3b2f4a" stroke-width="3"/><circle cx="${H*.02}" cy="${H*.015}" r="${H*.012}" fill="#8fd9a8"/></g>
    <ellipse cx="${W/2}" cy="${gy+W*1.2}" rx="${W*1.1}" ry="${W*1.2+ (H-gy)*.2}" fill="#c9f2d6" stroke="#3b2f4a" stroke-width="4"/>
    <ellipse cx="${W*.3}" cy="${gy+10}" rx="40" ry="6" fill="#a8e3bd"/><ellipse cx="${W*.72}" cy="${gy+14}" rx="56" ry="7" fill="#a8e3bd"/>
-   ${stick("L",W*PX[0],gy,k,now)}${stick("R",W*PX[1],gy,k,now)}${tr}${fl}${sp}
+   ${stick("L",W*PX[0],gy,k,now)}${stick("R",W*PX[1],gy,k,now)}${["L","R"].map((s,i)=>{const P=G.sides[s];if(!P||!(P.frozenUntil>now))return "";const left=(P.frozenUntil-now)/2400,X=W*PX[i]+(F[s]?F[s].dx:0),w=104*k,h=176*k,a=Math.min(1,(1-left)*8)*Math.min(1,left*6),j=Math.sin(now/35)*1.5;return `<g opacity="${a.toFixed(2)}" transform="translate(${(X+j).toFixed(1)},${gy})"><rect x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="${14*k}" fill="#bfe9ff" fill-opacity=".55" stroke="#ffffff" stroke-width="${4*k}"/><rect x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="${14*k}" fill="none" stroke="#3b2f4a" stroke-width="2.5" opacity=".6"/><path d="M${-w*.32},${-h*.86} l${w*.18},${-h*.06} M${-w*.36},${-h*.74} l${w*.3},${-h*.1} M${w*.2},${-h*.3} l${w*.14},${-h*.05}" stroke="#fff" stroke-width="${5*k}" stroke-linecap="round" opacity=".9"/><text y="${-h-8*k}" text-anchor="middle" font-size="${22*k}">❄</text></g>`}).join("")}${tr}${fl}${sp}
    ${bar(W*.04,"L",false)}${bar(W*.58,"R",true)}`;
 }
 function drawArena(){
