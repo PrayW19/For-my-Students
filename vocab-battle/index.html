@@ -420,6 +420,7 @@ const sfx={ok:()=>{beep(660,.12);setTimeout(()=>beep(880,.15),90)},bad:()=>beep(
   freeze:()=>{[2637,2093,1760,1319].forEach((f,i)=>setTimeout(()=>beep(f,.18,"sine"),120+i*70));noise(.5,6000,2500,.08)},whoosh:()=>noise(.22,500,2600,.3),charge:()=>{sweep(150,1200,.6,"sawtooth",.07);sweep(300,2400,.6,"sine",.08)}};
 
 const F={};
+const PCFG={config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}]}};
 const CH={L:{name:"bunny",body:"#8fd3ff",dark:"#4aa8e0",scarf:"#ffe27a",ear:"bunny"},R:{name:"bear",body:"#ffb38a",dark:"#e07a4a",scarf:"#b6f0c8",ear:"bear"}};
 function stick(s,X,gy,k,now){
   const f=F[s],c=CH[s],dir=s==="L"?1:-1,lose=f.pose==="lose",win=f.pose==="win",ink="#3b2f4a";
@@ -460,8 +461,8 @@ if(params.get("join")){
   const status=t=>$("pst").textContent=t;
   function connect(){
     if(!window.Peer){status("Could not load the game connection. Check the internet and reload.");return}
-    const peer=new Peer();
-    peer.on("open",()=>{conn=peer.connect("vocabbattle-"+params.get("join"),{reliable:true});
+    const peer=new Peer(PCFG);
+    peer.on("open",()=>{conn=peer.connect("vocabbattle-"+params.get("join"),{reliable:true,metadata:{side}});status("Joining room…");conn.on("iceStateChanged",st=>{if(st==="failed")status("Your network is blocking the game. Switch Wi-Fi ↔ mobile data and reload.")});setTimeout(()=>{if(!conn.open)status("Still connecting… If this stays, switch Wi-Fi ↔ mobile data and reload.")},12000);
       conn.on("open",()=>{status("Connected. Wait for the teacher to start.");conn.send({t:"hello",side})});
       conn.on("data",onMsg);conn.on("close",()=>status("Disconnected. Reload to rejoin."))});
     peer.on("error",e=>status("Connection problem ("+e.type+"). Reload to try again."));
@@ -512,11 +513,11 @@ function setupOnline(){
   if(location.protocol==="file:"){$("msg").textContent="Phones can only join when this page is opened from a web address, not from a file on the computer."}
   if(!window.Peer){$("msg").textContent="Loading the connection library…";setTimeout(setupOnline,500);return}
   room=store.get("room","")||String(1000+Math.random()*9000|0);store.set("room",room);
-  peer=new Peer("vocabbattle-"+room);
+  peer=new Peer("vocabbattle-"+room,PCFG);
   peer.on("open",()=>{$("msg").textContent="Room "+room+" is open. Each student scans their own code or opens their link.";
     SIDES.forEach(s=>{const u=baseUrl()+"?join="+room+"&side="+s;$("url"+s).textContent=u;$("qr"+s).innerHTML="";if(window.QRCode)new QRCode($("qr"+s),{text:u,width:200,height:200,correctLevel:QRCode.CorrectLevel.L})})});
   peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();peer=null;store.set("room","");setupOnline()}else $("msg").textContent="Connection problem: "+e.type});
-  peer.on("connection",c=>{c.on("data",m=>{
+  peer.on("connection",c=>{const sd=(c.metadata&&c.metadata.side)||"";if(sd&&$("st"+sd)&&!$("st"+sd).classList.contains("on"))$("st"+sd).textContent="Phone found, connecting…";c.on("iceStateChanged",st=>{if(st==="failed"&&sd&&$("st"+sd))$("st"+sd).textContent="Blocked by network. Try mobile data or other Wi-Fi."});c.on("data",m=>{
     if(m.t==="hello"&&(m.side==="L"||m.side==="R")){if(conns[m.side]&&conns[m.side]!==c)try{conns[m.side].close()}catch(e){}conns[m.side]=c;$("st"+m.side).textContent="Phone connected ✓";$("st"+m.side).classList.add("on");sendName(m.side);if(G.running)pushQ(m.side)}
     if(m.t==="a"){const s=SIDES.find(x=>conns[x]===c);if(s&&G.sides[s].q&&G.sides[s].q.id===m.id)answer(s,+m.i)}});
     c.on("close",()=>SIDES.forEach(s=>{if(conns[s]===c){conns[s]=null;$("st"+s).textContent="Phone disconnected";$("st"+s).classList.remove("on")}}))});
