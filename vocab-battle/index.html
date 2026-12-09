@@ -231,7 +231,7 @@ input,select,textarea{background:#fff;color:var(--ink);border:2.5px solid var(--
   <svg id="psv" class="hide" aria-label="Your fighter"></svg>
   <div class="prompt" id="pp">Connecting…</div>
   <div class="opts" id="po"></div>
-  <div class="st" id="pst" style="text-align:center"></div>
+  <div class="st" id="pst" style="text-align:center"></div><div style="text-align:center;margin-top:8px"><button class="ghost" id="pretry" onclick="location.reload()">↻ Try again</button> <button class="ghost" id="pbackup" onclick="location.href=location.href.split('#')[0]+(location.search.includes('relay=1')?'':'&relay=1')">Use backup route</button></div>
 </section>
 
 <script>
@@ -468,16 +468,16 @@ if(params.get("join")){
     const peer=new Peer(PCFG);status("Reaching the game server…");setTimeout(()=>{if(!peer.open)status("Can't reach the game server. Try a phone hotspot or another Wi-Fi, then reload.")},10000);
     peer.on("open",()=>{conn=peer.connect("vocabbattle-"+params.get("join"),{reliable:true,metadata:{side}});status("Joining room…");conn.on("iceStateChanged",st=>{if(st==="failed")status("Your network is blocking the game. Switch Wi-Fi ↔ mobile data and reload.")});setTimeout(()=>{if(!conn.open)status("Still connecting… If this stays, switch Wi-Fi ↔ mobile data and reload.")},12000);
       conn.on("open",()=>{status("Connected. Wait for the teacher to start.");$("pp").textContent="✓ Connected! Waiting for the teacher…";conn.send({t:"hello",side})});
-      conn.on("data",onMsg);conn.on("close",()=>{if(!relayOn)status("Disconnected. Reload to rejoin.")})});
-    setTimeout(()=>{if(!(conn&&conn.open))useRelay()},7000);
+      conn.on("data",onMsg);conn.on("close",()=>{status("Connection dropped, switching to backup route…");useRelay()})});
+    setTimeout(()=>{if(!(conn&&conn.open))useRelay()},4000);
     peer.on("error",e=>status("Connection problem ("+e.type+"). Reload to try again."));
   }
   let relayOn=false;
   async function useRelay(){if(relayOn)return;relayOn=true;status("Trying the backup route…");const room=params.get("join"),T=RTOP(room),c=await relayClient();if(!c){status("Could not load the backup route. Check the internet and reload.");return}
     const rc={open:true,send:m=>c.publish(T+"h",JSON.stringify({from:side,m}))};
-    c.on("connect",()=>{c.subscribe(T+side,()=>{conn=rc;rc.send({t:"hello",side});status("Connected (backup route). Wait for the teacher to start.");$("pp").textContent="✓ Connected! Waiting for the teacher…"})});
-    c.on("message",(tp,b)=>{try{onMsg(JSON.parse(b.toString()))}catch(e){}});
-    c.on("offline",()=>status("Backup route lost, reconnecting…"))}
+    let heard=false;c.on("connect",()=>{c.subscribe(T+side,()=>{conn=rc;rc.send({t:"hello",side});status("Backup route open. Looking for the teacher’s screen…");$("pp").textContent="Connecting…";let n=0;const iv=setInterval(()=>{if(heard)return clearInterval(iv);if(++n>8){clearInterval(iv);status("Can’t find the teacher’s screen. Check the room code on the board, then tap Try again.");return}rc.send({t:"hello",side})},2500)})});
+    c.on("message",(tp,b)=>{try{if(!heard){heard=true;status("Connected (backup route). Wait for the teacher to start.");$("pp").textContent="✓ Connected! Waiting for the teacher…"}onMsg(JSON.parse(b.toString()))}catch(e){}});
+    c.on("offline",()=>status("Backup route lost, reconnecting…"));c.on("error",e=>status("Backup route problem. Tap Try again."))}
   function onMsg(m){
     if(m.t==="name"){$("pname").textContent=m.name}
     if(m.t==="st"){$("pbar").style.left=(50+m.rope/m.N*50)+"%";if(m.hp&&m.style!=="rope"){PS=m;$("pbarw").classList.add("hide");$("psv").classList.remove("hide");if(!praf)praf=requestAnimationFrame(pdraw)}
@@ -517,6 +517,7 @@ SIDES.forEach(s=>{
 /* ---------- ONLINE HOST ---------- */
 let peer=null,room=null;const conns={L:null,R:null};
 function baseUrl(){return location.href.split("#")[0].split("?")[0]}
+function showJoin(){SIDES.forEach(s=>{const u=baseUrl()+"?join="+room+"&side="+s;$("url"+s).textContent=u;$("qr"+s).innerHTML="";if(window.QRCode)new QRCode($("qr"+s),{text:u,width:200,height:200,correctLevel:QRCode.CorrectLevel.L})})}
 function setupOnline(){
   const on=$("mode").value==="online";
   SIDES.forEach(s=>$("join"+s).classList.toggle("hide",!on));
@@ -525,9 +526,8 @@ function setupOnline(){
   if(!window.Peer){$("msg").textContent="Loading the connection library…";setTimeout(setupOnline,500);return}
   room=store.get("room","")||String(1000+Math.random()*9000|0);store.set("room",room);
   peer=new Peer("vocabbattle-"+room,PCFG);startHostRelay(room);
-  peer.on("open",()=>{$("msg").textContent="Room "+room+" is open. Each student scans their own code or opens their link.";
-    SIDES.forEach(s=>{const u=baseUrl()+"?join="+room+"&side="+s;$("url"+s).textContent=u;$("qr"+s).innerHTML="";if(window.QRCode)new QRCode($("qr"+s),{text:u,width:200,height:200,correctLevel:QRCode.CorrectLevel.L})})});
-  peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();peer=null;store.set("room","");setupOnline()}else $("msg").textContent="Connection problem: "+e.type});
+  showJoin();peer.on("open",()=>{$("msg").textContent="Room "+room+" is open. Each student scans their own code or opens their link. If a phone can’t join, tell them to tap “Use backup route”, or switch Mode to “Same screen”."});setTimeout(()=>{if(peer&&!peer.open&&location.protocol!=="file:")$("msg").textContent="Room "+room+": direct link is slow, but phones can still join through the backup route. If not, switch Mode to “Same screen”."},6000);
+  peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();peer=null;store.set("room","");setupOnline()}else $("msg").textContent="Connection problem ("+e.type+"). Phones can still use the backup route; or switch Mode to “Same screen”."});
   peer.on("connection",c=>{const sd=(c.metadata&&c.metadata.side)||"";if(sd&&$("st"+sd)&&!$("st"+sd).classList.contains("on"))$("st"+sd).textContent="Phone found, connecting…";c.on("iceStateChanged",st=>{if(st==="failed"&&sd&&$("st"+sd))$("st"+sd).textContent="Blocked by network. Try mobile data or other Wi-Fi."});c.on("data",m=>{
     if(m.t==="hello"&&(m.side==="L"||m.side==="R")){if(conns[m.side]&&conns[m.side]!==c)try{conns[m.side].close()}catch(e){}conns[m.side]=c;$("st"+m.side).textContent="Phone connected ✓";$("st"+m.side).classList.add("on");sendName(m.side);if(G.running)pushQ(m.side)}
     if(m.t==="a"){const s=SIDES.find(x=>conns[x]===c);if(s&&G.sides[s].q&&G.sides[s].q.id===m.id)answer(s,+m.i)}});
