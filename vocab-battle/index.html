@@ -378,6 +378,45 @@ thrilling = rất phấn khích và vui
 touching = cảm động
 tribal dance = điệu múa bộ tộc
 unpleasant = không dễ chịu`},
+ gs7u4:{label:"Global Success 7 – Unit 4: Music and arts",words:`anthem (n) = bài quốc ca
+character (n) = nhân vật
+compose (v) = soạn, biên soạn
+composer (n) = nhà soạn nhạc
+concert (n) = buổi hòa nhạc
+control (v) = điều khiển
+country music = nhạc đồng quê
+exhibition (n) = cuộc triển lãm
+folk music = nhạc dân gian
+gallery (n) = phòng triển lãm tranh
+musical instrument = nhạc cụ
+originate (v) = bắt nguồn từ
+perform (v) = biểu diễn
+performance (n) = buổi biểu diễn
+photography (n) = nhiếp ảnh
+portrait (n) = bức chân dung
+prefer (v) = thích hơn
+puppet (n) = con rối
+sculpture (n) = điêu khắc, tác phẩm điêu khắc
+water puppetry = múa rối nước`},
+ gs9u4:{label:"Global Success 9 – Unit 4: Life in the past (Quizlet)",words:`barefoot (adj) = chân trần
+basic = cơ bản
+castle = lâu đài
+communal = dùng chung, thuộc cộng đồng
+complex = khu phức hợp, quần thể
+deep-rooted = lâu đời, ăn sâu bén rễ
+face to face = trực tiếp, trực diện
+fish and chips = món cá và khoai tây rán
+found = thành lập
+generation = thế hệ
+monument = tượng đài
+observe = duy trì, tuân theo
+occupied = có người ở
+occupy = chiếm giữ
+promote = thúc đẩy
+recognise = công nhận
+religious = (thuộc) tôn giáo
+structure = cấu trúc
+takeaway = đồ ăn bán sẵn (để mang về)`},
  gs7u6:{label:"Global Success 7 – Unit 6: A visit to a school (Quizlet)",words:`celebrate = kỉ niệm, tổ chức
 entrance exam = kì thi đầu vào
 equipment = đồ dùng, thiết bị
@@ -557,7 +596,7 @@ if(params.get("join")){
 SIDES.forEach(s=>{
   const sel=$("pre"+s);
   Object.entries(PRESETS).forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v.label;sel.append(o)});
-  sel.value=store.get("pre"+s,s==="L"?"gs7u6":"gs9u6");
+  sel.value=store.get("pre"+s,s==="L"?"gs7u4":"gs9u4");
   $("words"+s).value=store.get("words"+s,PRESETS[sel.value].words);
   $("name"+s).value=store.get("name"+s,$("name"+s).value);
   sel.onchange=()=>{if(sel.value!=="custom")$("words"+s).value=PRESETS[sel.value].words;else $("words"+s).value="";store.set("pre"+s,sel.value);store.set("words"+s,$("words"+s).value)};
