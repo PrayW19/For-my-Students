@@ -196,14 +196,14 @@ input,select,textarea{background:#fff;color:var(--ink);border:2.5px solid var(--
     <div class="card L">
       <h2>Left team</h2>
       <label for="nameL">Name</label><input id="nameL" value="Player 1">
-      <label for="preL">Word list</label><select id="preL"></select><div class="units hide" id="unitsL"></div>
+      <label for="bookL">Book</label><select id="bookL"></select><label for="preL">Unit / list</label><select id="preL"></select><div class="units hide" id="unitsL"></div>
       <label for="wordsL">Words (one per line: english = nghĩa tiếng Việt)</label><textarea id="wordsL" spellcheck="false"></textarea>
       <div class="join hide" id="joinL"><div class="qr" id="qrL"></div><div><div class="st" id="stL">Waiting for phone…</div><code id="urlL"></code><br><button class="ghost" data-copy="L">Copy link</button></div></div>
     </div>
     <div class="card R">
       <h2>Right team</h2>
       <label for="nameR">Name</label><input id="nameR" value="Player 2">
-      <label for="preR">Word list</label><select id="preR"></select><div class="units hide" id="unitsR"></div>
+      <label for="bookR">Book</label><select id="bookR"></select><label for="preR">Unit / list</label><select id="preR"></select><div class="units hide" id="unitsR"></div>
       <label for="wordsR">Words (one per line: english = nghĩa tiếng Việt)</label><textarea id="wordsR" spellcheck="false"></textarea>
       <div class="join hide" id="joinR"><div class="qr" id="qrR"></div><div><div class="st" id="stR">Waiting for phone…</div><code id="urlR"></code><br><button class="ghost" data-copy="R">Copy link</button></div></div>
     </div>
@@ -1000,8 +1000,16 @@ if(params.get("join")){
 /* ---------- SETUP ---------- */
 SIDES.forEach(s=>{
   const sel=$("pre"+s);
-  Object.entries(PRESETS).forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v.label;sel.append(o)});
-  sel.value=store.get("pre"+s,s==="L"?"gs7u4":"gs9u4");
+  /* two-step menu: book folder first, then that book's units */
+  const bk=$("book"+s),grp=k=>k.startsWith("pick")?"gs"+k.slice(4):k==="custom"?"custom":k.startsWith("ord")?"ord":k.replace(/u\d+$/,"");
+  const GN={gs4:"Global Success 4",gs6:"Global Success 6",gs7:"Global Success 7",gs9:"Global Success 9",ord:"Oxford Read and Discover",custom:"My own list"};
+  const keys=Object.keys(PRESETS),groups=Object.keys(GN).filter(g=>keys.some(k=>grp(k)===g));
+  groups.forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=GN[g];bk.append(o)});
+  const unitNo=k=>+(k.match(/u(\d+)$/)||[0,0])[1];
+  const fillUnits=(g,keep)=>{sel.innerHTML="";keys.filter(k=>grp(k)===g).sort((a,b)=>(a.startsWith("pick")?-1:0)-(b.startsWith("pick")?-1:0)||unitNo(a)-unitNo(b)).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=PRESETS[k].label.replace(/^Global Success \d+ – /,"");sel.append(o)});if(keep)sel.value=keep};
+  const saved=store.get("pre"+s,s==="L"?"gs7u4":"gs9u4"),sv=PRESETS[saved]?saved:(s==="L"?"gs7u4":"gs9u4");
+  bk.value=grp(sv);fillUnits(bk.value,sv);
+  bk.onchange=()=>{fillUnits(bk.value);sel.onchange()};
   $("words"+s).value=store.get("words"+s,PRESETS[sel.value].words);
   /* unit picker: tick the units the student has studied; words merge, duplicates dropped */
   const ub=$("units"+s),book=()=>PRESETS[sel.value]&&PRESETS[sel.value].pick;
